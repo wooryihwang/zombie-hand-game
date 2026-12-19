@@ -29,10 +29,10 @@
   @keyframes overIn { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
   .panel { max-width: 900px; padding: 24px 30px; text-align: center; }
   /* 첫 화면: 교실 장면(캔버스)이 보이도록 투명하게, 이야기는 가운데, 좀비들은 바닥에 */
-  #menu { background: linear-gradient(to right, rgba(0,0,0,.45) 0%, rgba(0,0,0,0) 55%), linear-gradient(to bottom, rgba(0,0,0,0) 70%, rgba(0,0,0,.75) 100%);
+  #menu { background: linear-gradient(to right, rgba(0,0,0,.45) 0%, rgba(0,0,0,0) 55%), linear-gradient(to bottom, rgba(0,0,0,0) 40%, rgba(0,0,0,.8) 100%);
     align-items: flex-start; overflow: hidden; }
   /* 이야기 상자는 왼쪽 아래(창문의 좀비와 잠든 학생이 가려지지 않게) */
-  #menu .panel { position: absolute; left: 3vw; top: 34vh; width: min(560px, 50vw); max-width: none; padding: 0; text-align: left; }
+  #menu .panel { position: absolute; left: 3vw; top: 3vh; width: min(560px, 50vw); max-width: none; padding: 0; text-align: left; }
   #menu h1 { font-size: 38px; margin: 0 0 4px; }
   #menu .panel button { margin: 4px 8px 4px 0; }
   @media (max-width: 760px) { #menu .panel { left: 4vw; right: 4vw; width: auto; top: 30vh; } }
@@ -46,16 +46,19 @@
   @keyframes storyIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
   details.howbox { margin-top: 8px; text-align: left; }
   details.howbox summary { cursor: pointer; text-align: left; opacity: .85; font-weight: 700; }
-  .cast { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; align-items: flex-end;
-    gap: 2px; padding: 0 8px 6px; }
-  .card { width: 9.5%; max-width: 96px; display: flex; flex-direction: column; align-items: center; text-align: center; }
-  .card .pic { height: 62px; display: flex; align-items: flex-end; justify-content: center; }
-  .card img { max-height: 62px; max-width: 100%; object-fit: contain;   /* 테두리를 따라 노란빛 */
+  /* 좀비 소개: 화면 아래쪽 대부분을 차지. 모든 좀비가 같은 바닥선에 서고, 글씨는 모두 같은 높이에서 시작 */
+  .cast { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; align-items: flex-start;
+    gap: 0.6vw; padding: 0 1.2vw 1.2vh; }
+  .card { flex: 1 1 0; min-width: 0; max-width: 180px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .card .pic { height: var(--pic, 21vh); width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+  .card img { height: 100%; width: auto; max-width: none; object-fit: contain;   /* 키를 똑같이 맞춤 (옆 칸과 조금 겹쳐도 됨) */
+    /* 테두리를 따라 노란빛 */
     filter: drop-shadow(0 0 2px rgba(255,230,120,.95)) drop-shadow(0 0 6px rgba(255,210,70,.8)) drop-shadow(0 0 12px rgba(255,190,40,.5)); }
-  .card .nm { font-weight: 800; font-size: 12px; margin-top: 3px; text-shadow: 0 1px 3px #000; white-space: nowrap; }
+  .card .nm { font-weight: 800; font-size: clamp(12px, 1.25vw, 19px); margin-top: 6px; text-shadow: 0 1px 3px #000; white-space: nowrap; }
+  .card img[src*='boy3'] { height: 86%; } .card img[src*='bat'] { height: 34%; margin-bottom: 30%; }
   .card.scary .nm { color: #ff9a9a; } .card.heal .nm { color: #9fe0ff; }
-  .card .hp { color: #ff5a5a; font-size: 7px; letter-spacing: 0; margin: 1px 0; line-height: 1.1; }
-  .card .st { font-size: 10px; opacity: .85; line-height: 1.3; text-shadow: 0 1px 2px #000; }
+  .card .hp { color: #ff5a5a; font-size: clamp(7px, 0.7vw, 11px); letter-spacing: 0; margin: 2px 0; line-height: 1.1; }
+  .card .st { font-size: clamp(10px, 0.95vw, 15px); opacity: .9; line-height: 1.35; text-shadow: 0 1px 2px #000; }
   .card .st b { color: #ffd166; }
   h1 { font-size: 46px; margin: 0 0 8px; color: #9fe870; text-shadow: 0 4px 0 #24401a; }
   h2 { font-size: 38px; margin: 0 0 12px; }
