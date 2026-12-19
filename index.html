@@ -152,8 +152,8 @@
         <div class="hp">■■■■■■</div><div class="st">체력 <b>6</b> · 가끔 나타남<br>교무실·보건실에만! 잡으면 <b>약상자</b></div></div>
       <div class="card scary"><div class="pic"><img src="img/brute.webp?v=15" alt=""></div><div class="nm">학생부장 선생님</div>
         <div class="hp">■■■■■■■■■■■■</div><div class="st">체력 <b>12</b> · 가장 크고 셈<br>출석부와 회초리!</div></div>
-      <div class="card"><div class="pic"><img src="img/bat.webp?v=15" alt="" style="max-height:40px"></div><div class="nm">박쥐</div>
-        <div class="hp">■■</div><div class="st">체력 <b>2</b> · 날아옴<br>한 번 할퀴고 사라져요</div></div>
+      <div class="card"><div class="pic"><img src="img/bat.webp?v=15" alt=""></div><div class="nm">박쥐</div>
+        <div class="hp">■■</div><div class="st">체력 <b>2</b> · 날아옴<br><b>운동장부터</b> 나타나요</div></div>
     </div>
 </div>
 
@@ -759,10 +759,11 @@ function floorSpawns() {   // 바닥 영역 안쪽(먼 곳)에 등장 위치 7�
 }
 const zSpawns = () => LEVEL_SPAWNS[game.wave] || (game.wave === COMPUTER_ROOM ? ZOMBIE_SPAWNS : FLOORS[game.wave] ? floorSpawns() : FLOOR_SPAWNS);
 const bSpawns = () => game.wave === COMPUTER_ROOM ? BAT_SPAWNS : SKY_SPAWNS;
+const BAT_FROM = 11;   // 박쥐는 건물 밖(레벨 11 운동장)부터만 나타남
 function spawn(force) {
   const w = game.wave, r = Math.random();
-  // 난이도 단계: 1 느린 남학생만 → 2 여학생 무리 → 3 꼬마 → 4 박쥐 → 5 선도부장 → 6 학생부장 선생님
-  if (!force && w >= 4 && Math.random() < Math.min(0.3, 0.1 + (w - 4) * 0.025)) return spawnBat();
+  // 난이도 단계: 1 느린 남학생만 → 2 여학생 무리 → 3 꼬마 → 5 선도부장 → 6 학생부장 선생님 → 11 운동장부터 박쥐
+  if (!force && w >= BAT_FROM && Math.random() < Math.min(0.3, 0.15 + (w - BAT_FROM) * 0.04)) return spawnBat();
   const boys = w >= 3 ? ['walker', 'walker', 'boy2', 'boy3'] : ['walker', 'boy2'];
   let kind = w >= 2 && Math.random() < 0.4 ? 'girl' : pick(boys);
   if (w >= 5 && r < 0.2) kind = 'runner';
