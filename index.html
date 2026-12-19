@@ -28,24 +28,36 @@
   #over .panel { animation: overIn .5s ease-out; }
   @keyframes overIn { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
   .panel { max-width: 900px; padding: 24px 30px; text-align: center; }
-  #menu { overflow-y: auto; align-items: flex-start; }
-  #menu .panel { margin: auto; }
-  .cast { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 0 0 18px; }
-  .card { background: rgba(255,255,255,.06); border: 2px solid rgba(255,255,255,.1); border-radius: 14px;
-    padding: 8px 6px 10px; display: flex; flex-direction: column; align-items: center; }
-  .card.heal { border-color: rgba(120,220,255,.5); background: rgba(40,110,140,.18); }
-  .card.scary { border-color: rgba(255,90,90,.45); background: rgba(120,20,20,.18); }
-  .card .pic { height: 110px; display: flex; align-items: flex-end; justify-content: center; }
-  .card img { max-height: 110px; max-width: 100%; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
-  .card .nm { font-weight: 800; font-size: 16px; margin-top: 6px; }
-  .card .hp { color: #ff5a5a; font-size: 13px; letter-spacing: 1px; margin: 4px 0 2px; line-height: 1.1; }
-  .card .st { font-size: 12.5px; opacity: .85; line-height: 1.45; }
+  /* 첫 화면: 교실 장면(캔버스)이 보이도록 투명하게, 이야기는 가운데, 좀비들은 바닥에 */
+  #menu { background: linear-gradient(to right, rgba(0,0,0,.45) 0%, rgba(0,0,0,0) 55%), linear-gradient(to bottom, rgba(0,0,0,0) 70%, rgba(0,0,0,.75) 100%);
+    align-items: flex-start; overflow: hidden; }
+  /* 이야기 상자는 왼쪽 아래(창문의 좀비와 잠든 학생이 가려지지 않게) */
+  #menu .panel { position: absolute; left: 3vw; top: 34vh; width: min(560px, 50vw); max-width: none; padding: 0; text-align: left; }
+  #menu h1 { font-size: 38px; margin: 0 0 4px; }
+  #menu .panel button { margin: 4px 8px 4px 0; }
+  @media (max-width: 760px) { #menu .panel { left: 4vw; right: 4vw; width: auto; top: 30vh; } }
+  .story { background: rgba(8,10,14,.78); border: 2px solid rgba(159,232,112,.35); border-radius: 16px;
+    padding: 14px 20px; font-size: 17px; line-height: 1.7; margin: 4px 0 10px; text-align: left;
+    box-shadow: 0 10px 30px rgba(0,0,0,.6); animation: storyIn 1.2s ease-out; }
+  .story b { color: #ffd166; } .story .red { color: #ff6b6b; font-size: 19px; font-weight: 800; }
+  @keyframes storyIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+  details.howbox { margin-top: 8px; text-align: left; }
+  details.howbox summary { cursor: pointer; text-align: left; opacity: .85; font-weight: 700; }
+  .cast { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; align-items: flex-end;
+    gap: 2px; padding: 0 8px 6px; }
+  .card { width: 9.5%; max-width: 96px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .card .pic { height: 62px; display: flex; align-items: flex-end; justify-content: center; }
+  .card img { max-height: 62px; max-width: 100%; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0,0,0,.8)); }
+  .card .nm { font-weight: 800; font-size: 12px; margin-top: 3px; text-shadow: 0 1px 3px #000; white-space: nowrap; }
+  .card.scary .nm { color: #ff9a9a; } .card.heal .nm { color: #9fe0ff; }
+  .card .hp { color: #ff5a5a; font-size: 7px; letter-spacing: 0; margin: 1px 0; line-height: 1.1; }
+  .card .st { font-size: 10px; opacity: .85; line-height: 1.3; text-shadow: 0 1px 2px #000; }
   .card .st b { color: #ffd166; }
   h1 { font-size: 46px; margin: 0 0 8px; color: #9fe870; text-shadow: 0 4px 0 #24401a; }
   h2 { font-size: 38px; margin: 0 0 12px; }
   .sub { opacity: .8; margin-bottom: 22px; }
-  .how { text-align: left; background: rgba(255,255,255,.06); border-radius: 12px; padding: 14px 20px;
-    line-height: 1.8; margin-bottom: 24px; }
+  .how { text-align: left; background: rgba(8,10,14,.85); border-radius: 12px; padding: 12px 18px;
+    line-height: 1.7; margin: 8px 0 0; font-size: 15px; }
   .how b { color: #ffd166; }
   button { font: inherit; font-size: 20px; font-weight: 700; padding: 14px 26px; margin: 6px; border: 0;
     border-radius: 12px; cursor: pointer; }
@@ -72,7 +84,26 @@
 <div class="overlay" id="menu">
   <div class="panel">
     <h1>손짓 좀비 디펜스</h1>
-    <div class="sub">두 주먹을 쥐고 카메라를 향해 펀치! 좀비를 때려눕히세요!</div>
+    <div class="story">
+      📖 5교시, 텅 빈 특별실. 어젯밤 늦게까지 깨어 있던 나는 책상에 엎드려 <b>깜빡 잠이 들었다…</b><br>
+      그사이 복도 창문 너머로 <b>무언가 어른거리기 시작했다.</b> 하나, 둘… 점점 늘어난다.<br>
+      쿵… 쿵… 누군가 창문을 두드린다.<br>
+      <span class="red">눈을 떠라! 두 주먹을 쥐고 교실을 지켜라!</span>
+    </div>
+    <button class="primary" id="btnHand">📷 카메라로 시작</button>
+    <button class="ghost" id="btnMouse">🖱️ 마우스로 시작</button>
+    <div id="status"></div>
+    <details class="howbox"><summary>🎮 조작 방법 보기</summary>
+    <div class="how">
+      ✊ <b>두 손 모두 주먹</b>을 쥐고 카메라에 보이게 들어요. 화면에 주먹 표시가 따라다녀요.<br>
+      👊 주먹을 <b>카메라 쪽으로 아주 빠르게</b> 내밀면 파워 펀치! 좀비 <b>체력 2칸</b>, 천천히 내밀거나 <b>옆으로 휘두르면 1칸</b> 깎여요. (마우스: 왼쪽 클릭 1칸, 오른쪽 클릭 2칸)<br>
+      🦵 카메라에서 조금 떨어져 <b>무릎까지</b> 보이게 서면 <b>무릎 차기·발차기</b>도 돼요! 무릎이나 발을 <b>빠르게 들어 올리면</b> 그쪽 좀비가 파워 펀치처럼 <b>체력 2칸</b> 깎여요. (마우스: 스페이스바나 K 키)<br>
+      🔁 다시 때리려면 주먹을 몸 쪽으로 당겼다가 또 내밀어요. 양손을 번갈아 쓰면 빨라요.<br>
+      🚪 좀비는 출입문·책상 밑·통로에서, 🦇 박쥐는 커튼 친 창문에서 나타나요. 웨이브가 오를수록 체력이 늘어요.<br>
+      💔 좀비가 코앞까지 오면 생명이 줄어요.
+    </div>
+    </details>
+  </div>
     <div class="cast">
       <div class="card"><div class="pic"><img src="img/walker.png?v=10" alt=""></div><div class="nm">남학생 좀비</div>
         <div class="hp">■■■■■■</div><div class="st">체력 <b>6</b> · 속도 보통<br>천천히 걸어와요</div></div>
@@ -92,21 +123,9 @@
         <div class="hp">■■■■■■</div><div class="st">체력 <b>6</b> · 가끔 나타남<br>잡으면 <b>약상자</b>! 쳐서 생명 +1</div></div>
       <div class="card scary"><div class="pic"><img src="img/brute.png?v=10" alt=""></div><div class="nm">학생부장 선생님</div>
         <div class="hp">■■■■■■■■■■■■</div><div class="st">체력 <b>12</b> · 가장 크고 셈<br>출석부와 회초리!</div></div>
-      <div class="card"><div class="pic"><img src="img/bat.png?v=10" alt="" style="max-height:70px"></div><div class="nm">박쥐</div>
+      <div class="card"><div class="pic"><img src="img/bat.png?v=10" alt="" style="max-height:40px"></div><div class="nm">박쥐</div>
         <div class="hp">■■</div><div class="st">체력 <b>2</b> · 날아옴<br>한 번 할퀴고 사라져요</div></div>
     </div>
-    <div class="how">
-      ✊ <b>두 손 모두 주먹</b>을 쥐고 카메라에 보이게 들어요. 화면에 주먹 표시가 따라다녀요.<br>
-      👊 주먹을 <b>카메라 쪽으로 아주 빠르게</b> 내밀면 파워 펀치! 좀비 <b>체력 2칸</b>, 천천히 내밀거나 <b>옆으로 휘두르면 1칸</b> 깎여요. (마우스: 왼쪽 클릭 1칸, 오른쪽 클릭 2칸)<br>
-      🦵 카메라에서 조금 떨어져 <b>무릎까지</b> 보이게 서면 <b>무릎 차기·발차기</b>도 돼요! 무릎이나 발을 <b>빠르게 들어 올리면</b> 그쪽 좀비가 파워 펀치처럼 <b>체력 2칸</b> 깎여요. (마우스: 스페이스바나 K 키)<br>
-      🔁 다시 때리려면 주먹을 몸 쪽으로 당겼다가 또 내밀어요. 양손을 번갈아 쓰면 빨라요.<br>
-      🚪 좀비는 출입문·책상 밑·통로에서, 🦇 박쥐는 커튼 친 창문에서 나타나요. 웨이브가 오를수록 체력이 늘어요.<br>
-      💔 좀비가 코앞까지 오면 생명이 줄어요.
-    </div>
-    <button class="primary" id="btnHand">📷 카메라로 시작</button>
-    <button class="ghost" id="btnMouse">🖱️ 마우스로 시작</button>
-    <div id="status"></div>
-  </div>
 </div>
 
 <div class="overlay hidden" id="over">
@@ -270,7 +289,7 @@ function kick(x, what = '킥') {
   if (kit) return punch(kit.x, kit.y, 2, what);
   punch(x, H * 0.82, 2, what);   // 헛발질
 }
-window.zombieDebug = { processHands, processPose, kick, kicks, hands: () => hands, spawnBat: () => spawnBat(), game: () => game, hitBox, punch, addClaw, types: () => TYPES, spawn: k => spawn(k), kits: () => game.kits };   // 콘솔에서 가짜 손 데이터로 시험할 때 사용
+window.zombieDebug = { processHands, processPose, kick, kicks, hands: () => hands, spawnBat: () => spawnBat(), game: () => game, hitBox, punch, addClaw, types: () => TYPES, spawn: k => spawn(k), kits: () => game.kits, intro: () => INTRO };   // 콘솔에서 가짜 손 데이터로 시험할 때 사용
 
 addEventListener('mousemove', e => {
   if (mode !== 'mouse') return;
@@ -450,6 +469,7 @@ function sfx(kind) {
   if (kind === 'wave') { tone('sine', 330, 330, 0.15, 0.15); setTimeout(() => ac && tone('sine', 495, 495, 0.25, 0.15), 120); }
   if (kind === 'bat') { tone('square', 2400, 3400, 0.06, 0.05); setTimeout(() => ac && tone('square', 2600, 3600, 0.05, 0.04), 90); }
   if (kind === 'dig') noise(0.4, 200, 120, 0.25, 'lowpass');
+  if (kind === 'knock') { noise(0.12, 380, 90, 0.7, 'lowpass'); tone('sine', 110, 45, 0.16, 0.5); }
   if (kind === 'heal') [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => ac && tone('sine', f, f, 0.18, 0.18), i * 80));
 }
 
@@ -599,10 +619,114 @@ function proj(z) {
   const hF = 0.1 + Math.max(0, fy - 0.43) * 1.3;
   return { x: V.ox + fx * V.dw, y: V.oy + fy * V.dh, s: hF * V.dh / (H * 0.7), t };
 }
-const IMG_VER = 10;   // 그림을 바꾸면 숫자를 올려서 브라우저가 새 그림을 받게 함
+const IMG_VER = 11;   // 그림을 바꾸면 숫자를 올려서 브라우저가 새 그림을 받게 함
 const SPR = {};
 for (const k of ['walker', 'boy2', 'boy3', 'girl', 'girl2', 'girl3', 'runner', 'nurse', 'brute', 'bat']) { SPR[k] = new Image(); SPR[k].src = `img/${k}.png?v=${IMG_VER}`; }
 const BG = new Image(); BG.src = `img/bg.jpg?v=${IMG_VER}`;
+
+// ===== 첫 장면(이야기): 엎드려 자는 학생 + 복도 창밖의 좀비들 =====
+const loadImg = src => { const i = new Image(); i.src = `${src}?v=${IMG_VER}`; return i; };
+const ROOM = {
+  sleep: { img: loadImg('img/intro_sleep.jpg'), mask: loadImg('img/intro_sleep_mask.png') },
+  look:  { img: loadImg('img/intro_look.jpg'),  mask: loadImg('img/intro_look_mask.png') },
+};
+const INTRO = { state: 'menu', t: 0, ready: false, onDone: null, knocks: 0, knockT: 0 };
+const WL = document.createElement('canvas'); WL.width = 800; WL.height = 600;   // 창밖 좀비 그리는 층 (사진 좌표의 절반)
+const wctx = WL.getContext('2d');
+const winZ = Array.from({ length: 6 }, (_, i) => ({   // 창밖 좀비 수
+  k: ['walker', 'girl', 'brute', 'boy3', 'girl2', 'runner'][i],
+  x: 0.12 + i * 0.15 + Math.random() * 0.05, vx: (Math.random() < 0.5 ? -1 : 1) * (0.008 + Math.random() * 0.02),
+  ph: Math.random() * 6, depth: Math.random(),
+}));
+function updateWinZ(dt, press) {
+  for (const z of winZ) {
+    z.x += z.vx * dt * (1 - press * 0.85);
+    if (z.x < 0.08 || z.x > 0.92) { z.vx *= -1; z.x = clamp(z.x, 0.08, 0.92); }
+  }
+}
+// press: 0 = 젖빛 유리 너머로 어른거림, 1 = 유리에 바짝 붙어 두드림
+function drawRoom(room, press, alpha) {
+  if (!room.img.complete || !room.img.naturalWidth) return;
+  const V = view();
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(room.img, V.ox, V.oy, V.dw, V.dh);
+  if (room.mask.complete && room.mask.naturalWidth) {
+    wctx.clearRect(0, 0, 800, 600);
+    const t = INTRO.t, knock = INTRO.knockT > 0 ? INTRO.knockT : 0;
+    for (const z of [...winZ].sort((a, b) => a.depth - b.depth)) {
+      const S = SPR[z.k];
+      if (!S.complete || !S.naturalWidth) continue;
+      const near = press * (0.6 + z.depth * 0.4);
+      const h = 600 * (0.28 + z.depth * 0.06) * (1 + near * 0.3), w = h * S.naturalWidth / S.naturalHeight;
+      const top = 600 * (0.168 - near * 0.03) + Math.sin(t * 1.6 + z.ph) * 3;
+      const x = z.x * 800 + (knock ? Math.sin(t * 40 + z.ph) * 4 * knock : 0);
+      wctx.filter = `blur(${(0.7 - near * 0.7).toFixed(1)}px) brightness(${(0.8 + near * 0.15).toFixed(2)})`;   // 좀비가 또렷하게 보이도록
+      wctx.drawImage(S, x - w / 2, top, w, h);
+    }
+    wctx.filter = 'none';
+    wctx.globalCompositeOperation = 'destination-in';   // 유리 부분에만 보이게
+    wctx.drawImage(room.mask, 0, 0, 800, 600);
+    wctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(WL, V.ox, V.oy, V.dw, V.dh);
+  }
+  ctx.globalAlpha = 1;
+}
+function knockSound() { sfx('knock'); INTRO.knockT = 0.25; }
+// 시작 버튼 → 고개를 들고 창밖을 보는 장면 → 게임 시작
+function startIntro(onDone) {
+  Object.assign(INTRO, { state: 'wake', t: 0, ready: false, onDone, knocks: 0 });
+  $('menu').classList.add('hidden');
+}
+const WAKE_END = 5.0;
+const WAKE_KNOCKS = [0.15, 0.55, 0.95, 2.45, 2.75, 3.05, 3.35];
+function drawIntro(dt) {
+  INTRO.t += dt;
+  INTRO.knockT = Math.max(0, INTRO.knockT - dt);
+  const t = INTRO.t;
+  let sh = INTRO.knockT * 30;
+  ctx.save();
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  if (INTRO.state === 'menu') {
+    updateWinZ(dt, 0);
+    if (Math.floor(t / 4.5) !== Math.floor((t - dt) / 4.5)) knockSound();   // 가끔 쿵…
+    ctx.translate(rand(-1, 1) * sh * 0.3, 0);
+    drawRoom(ROOM.sleep, 0, 1);
+  } else {
+    while (INTRO.knocks < WAKE_KNOCKS.length && t >= WAKE_KNOCKS[INTRO.knocks]) { knockSound(); INTRO.knocks++; }
+    const press = clamp((t - 2.2) / 0.8, 0, 1);
+    updateWinZ(dt, press);
+    ctx.translate(rand(-1, 1) * sh, rand(-1, 1) * sh * 0.5);
+    const fade = clamp((t - 1.4) / 0.8, 0, 1);   // 엎드린 모습 → 고개를 든 모습
+    if (fade < 1) drawRoom(ROOM.sleep, press, 1);
+    if (fade > 0) drawRoom(ROOM.look, press, fade);
+  }
+  ctx.restore();
+  // 어둡게 (가장자리)
+  const g = ctx.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.3, W / 2, H * 0.45, Math.max(W, H) * 0.75);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.6)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if (INTRO.state !== 'wake') return;
+  // 장면 글자
+  let line = '', col = '#ffffff', size = 64;
+  if (t < 1.4) { line = '쿵!  쿵!  쿵!'; size = 72; }
+  else if (t < 2.2) line = '…?';
+  else if (t < 3.7) { line = '창밖에… 좀비다!!'; col = '#ff6b6b'; size = 70; }
+  else if (t < WAKE_END || !INTRO.ready) { line = INTRO.ready || t < WAKE_END ? '✊ 두 주먹을 쥐어라! ✊' : '📷 카메라 준비 중…'; col = '#9fe870'; }
+  if (line) {
+    ctx.save();
+    ctx.font = `900 ${Math.round(size * Math.min(1, W / 900))}px sans-serif`; ctx.textAlign = 'center';
+    ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(0,0,0,.85)';
+    const y = H * 0.5 + (line.startsWith('쿵') ? rand(-1, 1) * sh : 0);
+    ctx.strokeText(line, W / 2, y); ctx.fillStyle = col; ctx.fillText(line, W / 2, y);
+    ctx.font = '16px sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.6)';
+    ctx.fillText('클릭하면 건너뛰기', W / 2, H - 24);
+    ctx.restore();
+  }
+  if (t >= WAKE_END && INTRO.ready) { INTRO.state = null; INTRO.onDone && INTRO.onDone(); }
+}
+addEventListener('mousedown', () => { if (INTRO.state === 'wake' && INTRO.t > 0.3) INTRO.t = Math.max(INTRO.t, WAKE_END - 0.4); });
+addEventListener('keydown', e => { if (INTRO.state === 'wake' && e.code === 'Space') INTRO.t = Math.max(INTRO.t, WAKE_END - 0.4); });
 function zombieBox(z) {
   const p = proj(z), h = H * 0.7 * p.s * z.T.scale, img = SPR[z.kind];
   const w = h * (img.naturalWidth ? img.naturalWidth / img.naturalHeight : 0.4) * 0.9;
@@ -1027,7 +1151,9 @@ function drawKit(k) {
   }
   ctx.restore();
 }
+let frameDt = 0;
 function render() {
+  if (INTRO.state) { drawIntro(frameDt); return; }
   ctx.save();
   if (game.shake > 0) ctx.translate(rand(-1, 1) * 14 * game.shake, rand(-1, 1) * 14 * game.shake);
   drawScene();
@@ -1073,7 +1199,7 @@ function render() {
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
-  last = now;
+  last = now; frameDt = dt;
   if (mode === 'hand') detectHand(now);
   if (video.srcObject && video.readyState >= 2) drawMini();
   let paused = false;
@@ -1102,13 +1228,13 @@ function startAudio() {
 $('btnHand').onclick = async () => {
   startAudio();
   $('btnHand').disabled = $('btnMouse').disabled = true;
+  startIntro(() => { mode = 'hand'; hands = {}; newGame(); });   // 이야기 장면을 보여 주는 동안 카메라·인식 모델 준비
   try {
     await initHand();
-    mode = 'hand'; hands = {};
-    $('menu').classList.add('hidden');
-    newGame();
+    INTRO.ready = true;
   } catch (e) {
     console.error(e);
+    INTRO.state = 'menu'; $('menu').classList.remove('hidden');
     status(e.name === 'NotAllowedError' ? '카메라 권한이 거부됐어요. 주소창의 카메라 아이콘에서 허용하거나, 마우스로 시작해 보세요. (Claude 앱 안의 미리보기 창에서는 카메라를 쓸 수 없어요. 크롬에서 http://localhost:5180 을 열어 주세요.)'
       : e.name === 'NotReadableError' ? '다른 프로그램(카메라 앱, 줌 등)이 카메라를 쓰고 있어요. 그 프로그램을 닫고 다시 눌러 주세요.'
       : e.name === 'NotFoundError' ? '연결된 카메라를 찾지 못했어요.'
@@ -1119,12 +1245,11 @@ $('btnHand').onclick = async () => {
 };
 $('btnMouse').onclick = () => {
   startAudio();
-  mode = 'mouse'; hands = {};
-  $('menu').classList.add('hidden');
-  newGame();
+  startIntro(() => { mode = 'mouse'; hands = {}; newGame(); });
+  INTRO.ready = true;
 };
 $('btnAgain').onclick = () => { $('over').classList.add('hidden'); newGame(); };
-$('btnMenu').onclick = () => { game.dead = false; game.claws = []; game.zombies = []; game.kits = []; $('over').classList.add('hidden'); $('menu').classList.remove('hidden'); };
+$('btnMenu').onclick = () => { game.dead = false; game.running = false; game.claws = []; game.zombies = []; game.kits = []; INTRO.state = 'menu'; INTRO.t = 0; $('over').classList.add('hidden'); $('menu').classList.remove('hidden'); };
 </script>
 </body>
 </html>
