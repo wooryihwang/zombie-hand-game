@@ -993,8 +993,16 @@ function drawIntro(dt) {
 }
 addEventListener('mousedown', () => { if (INTRO.state === 'wake' && INTRO.t > 0.3) INTRO.t = Math.max(INTRO.t, WAKE_END - 0.4); });
 addEventListener('keydown', e => { if (INTRO.state === 'wake' && e.code === 'Space') INTRO.t = Math.max(INTRO.t, WAKE_END - 0.4); });
+const EYE = 0.17;   // 좀비 그림에서 눈 높이 (위에서부터 비율)
 function zombieBox(z) {
-  const p = proj(z), h = H * 0.7 * p.s * z.T.scale, img = SPR[z.kind];
+  const p = proj(z), img = SPR[z.kind];
+  let h = H * 0.7 * p.s * z.T.scale;
+  // 가까이 올수록 눈이 화면 아래에서 2/3 높이(위에서 1/3)에 오도록 몸을 일으켜 세움 → 주먹으로 때리기 쉽게
+  const k = clamp((p.t - 0.55) / 0.45, 0, 1), e = k * k * (3 - 2 * k);
+  if (e > 0) {
+    const h2 = Math.max(h, (H * 2 / 3) / (1 - EYE)), y2 = H / 3 + h2 * (1 - EYE);
+    h += (h2 - h) * e; p.y += (y2 - p.y) * e;
+  }
   const w = h * (img.naturalWidth ? img.naturalWidth / img.naturalHeight : 0.4) * 0.9;
   // 머리가 화면 위로 잘리지 않게: 너무 크면 몸 전체를 아래로 내려 발 쪽을 화면 밖으로 자름
   const minTop = H * 0.08;
