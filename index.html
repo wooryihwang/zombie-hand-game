@@ -813,7 +813,7 @@ function batPos(z) {
 }
 function updateHud() {
   $('score').textContent = game.score;
-  $('wave').textContent = `레벨 ${game.wave}`;
+  $('wave').textContent = game.wave >= 1 ? `레벨 ${game.wave} ${LEVELS[clamp(game.wave, 1, LEVELS.length) - 1].name}` : '';   // 예: 레벨 1 5층 1학년 교실
   const hp = Math.max(game.hp, 0);
   $('hearts').textContent = '♥'.repeat(hp) + '♡'.repeat(MAX_HP - hp);
 }
