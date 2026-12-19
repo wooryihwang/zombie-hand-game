@@ -125,7 +125,7 @@
     <div class="how">
       ✊ <b>두 손 모두 주먹</b>을 쥐고 카메라에 보이게 들어요. 화면에 주먹 표시가 따라다녀요.<br>
       👊 주먹을 <b>카메라 쪽으로 아주 빠르게</b> 내밀면 파워 펀치! 좀비 <b>체력 2칸</b>, 천천히 내밀거나 <b>옆으로 휘두르면 1칸</b> 깎여요. (마우스: 왼쪽 클릭 1칸, 오른쪽 클릭 2칸 / 휴대폰: 톡 1칸, 두 손가락 톡 2칸)<br>
-      🏏 <b>컴퓨터실에서 좀비가 떨어뜨린 몽둥이를 주먹으로 쳐서 주우면</b> 한 손은 주먹, 한 손은 몽둥이! 몽둥이를 <b>옆으로 휘두르면 화면의 모든 좀비 체력 1칸</b>씩 (마우스: 빠르게 옆으로 휘두르기 / 휴대폰: 손가락으로 빠르게 옆으로 쓸기)<br>
+      🏏 <b>컴퓨터실에서 학생부장 선생님을 쓰러뜨리고 떨어진 몽둥이를 주먹으로 쳐서 주우면</b> 한 손은 주먹, 한 손은 몽둥이! 몽둥이를 <b>옆으로 휘두르면 화면의 모든 좀비 체력 1칸</b>씩 (마우스: 빠르게 옆으로 휘두르기 / 휴대폰: 손가락으로 빠르게 옆으로 쓸기)<br>
       🦵 카메라에서 조금 떨어져 <b>무릎까지</b> 보이게 서면 <b>무릎 차기·발차기</b>도 돼요! 무릎이나 발을 <b>빠르게 들어 올리면</b> 그쪽 좀비가 파워 펀치처럼 <b>체력 2칸</b> 깎여요. (마우스: 스페이스바나 K 키)<br>
       🔁 다시 때리려면 주먹을 몸 쪽으로 당겼다가 또 내밀어요. 양손을 번갈아 쓰면 빨라요.<br>
       🚪 좀비는 출입문·책상 밑·통로에서, 🦇 박쥐는 커튼 친 창문에서 나타나요. 웨이브가 오를수록 체력이 늘어요.<br>
@@ -647,7 +647,7 @@ function newGame(startLevel = 1) {   // startLevel: 이어서 하기면 죽은 �
 }
 function nextWave() {
   game.wave++;
-  game.lvKills = 0; game.knifeDropped = false;
+  game.lvKills = 0; game.lvSpawns = 0; game.bruteCame = false; game.knifeDropped = false;
   preloadLevels(game.wave + 1);
   game.toSpawn = game.wave <= EASY_UNTIL ? 2 + Math.ceil(game.wave * 0.7) : 2 + game.wave;   // 레벨 1: 3마리 → 레벨 10: 9마리 → 레벨 14: 16마리
   game.spawnTimer = 1.5 + WALK_IN;
@@ -779,7 +779,10 @@ function spawn(force) {
   if (w >= 6 && r > (w >= 11 ? 0.8 : 0.88)) kind = 'brute';
   // 보건선생님: 가끔(약 15%) 등장, 한 번에 한 명만
   if (NURSE_LEVELS.includes(w) && r >= 0.2 && r < 0.45 && !game.zombies.some(z => z.kind === 'nurse')) kind = 'nurse';   // 보건선생님은 교무실·보건실에서만
+  // 컴퓨터실: 학생부장 선생님이 꼭 한 번 나옴 (3번째 등장 또는 남은 좀비가 1마리일 때) → 쓰러뜨리면 몽둥이를 뺏을 수 있음
+  if (w === COMPUTER_ROOM && !game.knife && !game.bruteCame && (++game.lvSpawns >= 3 || game.toSpawn <= 1)) kind = 'brute';
   if (force) kind = force;
+  if (kind === 'brute' && w === COMPUTER_ROOM) game.bruteCame = true;
   if (kind === 'girl' && !force) {   // 여학생 좀비: 약하지만 문·책상 밑·통로 여러 곳에서 한꺼번에 우르르
     const n = w <= EASY_UNTIL ? Math.min(4, 1 + Math.floor(w / 3)) : Math.min(6, 1 + Math.floor(w / 2));   // 보건실까지는 최대 4명   // 레벨 2: 2명 → 레벨 10 이상: 6명
     const spots = [...zSpawns()].sort(() => Math.random() - 0.5);
@@ -1111,11 +1114,11 @@ function kill(z, cx, cy, ang) {
       rot: 0, vr: side * rand(1.5, 3.5) * (Math.random() < .5 ? 1 : -1) };
   });
   game.corpses.push({ z: { ...z, hit: 0 }, cx, cy, ang, t: 0, halves });
-  if (game.wave === COMPUTER_ROOM && !game.knife && !game.knifeDropped && ++game.lvKills >= 4) {   // 컴퓨터실: 4번째로 쓰러진 좀비가 칼을 떨어뜨림
+  if (game.wave === COMPUTER_ROOM && !game.knife && !game.knifeDropped && z.kind === 'brute') {   // 컴퓨터실: 학생부장 선생님을 쓰러뜨리면 몽둥이를 떨어뜨림
     game.knifeDropped = true;
     const gy = clamp(zombieBox(z).p.y - 30, H * 0.5, H * 0.82);
     game.kits.push({ type: 'knife', x: clamp(cx, KIT_SIZE, W - KIT_SIZE), y: cy, gy, vy: -300, falling: true, t: 0 });
-    game.texts.push({ x: W / 2, y: H * 0.3, t: 2.6, text: '🏏 좀비가 몽둥이를 떨어뜨렸다! 주먹으로 쳐서 주워!', color: '#ffe14a', size: 34 });
+    game.texts.push({ x: W / 2, y: H * 0.3, t: 2.6, text: '🏏 학생부장 선생님의 몽둥이를 뺏을 기회! 깜박이는 몽둥이를 쳐서 주워!', color: '#ffe14a', size: 34 });
   }
   if (z.kind === 'nurse') {   // 보건선생님은 약상자를 떨어뜨림
     const gy = clamp(zombieBox(z).p.y - 30, H * 0.45, H * 0.85);
@@ -1586,9 +1589,11 @@ function drawKnife(x, y, s, ang, alpha = 1, glow = false) {
 function drawKit(k) {
   if (k.type === 'knife') {   // 바닥에 떨어진 칼: 반짝이며 기다림
     const pulse = 1 + Math.sin(k.t * 6) * 0.08;
+    if (!k.falling && Math.floor(k.t * 4) % 2 === 1) ctx.globalAlpha = 0.25;   // 깜박깜박: 주워 달라고 알림
     drawKnife(k.x - KIT_SIZE * 0.8, k.y, KIT_SIZE * 2.0 * pulse, k.falling ? k.t * 12 : -0.12, 1, true);
     if (!k.falling) { ctx.save(); ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe14a'; ctx.shadowColor = '#000'; ctx.shadowBlur = 6;
       ctx.fillText('몽둥이', k.x, k.y + KIT_SIZE * 0.75); ctx.restore(); }
+    ctx.globalAlpha = 1;
     return;
   }
   const left = KIT_LIFE - k.t;
