@@ -126,7 +126,7 @@
     <div class="how">
       ✊ <b>두 손 모두 주먹</b>을 쥐고 카메라에 보이게 들어요. 화면에 주먹 표시가 따라다녀요.<br>
       👊 주먹을 <b>카메라 쪽으로 아주 빠르게</b> 내밀면 파워 펀치! 좀비 <b>체력 2칸</b>, 천천히 내밀거나 <b>옆으로 휘두르면 1칸</b> 깎여요. (마우스: 왼쪽 클릭 1칸, 오른쪽 클릭 2칸 / 휴대폰: 톡 1칸, 두 손가락 톡 2칸)<br>
-      🏏 <b>컴퓨터실에서 학생부장 선생님을 쓰러뜨리고 떨어진 몽둥이를 주먹으로 쳐서 주우면</b> 한 손은 주먹, 한 손은 몽둥이! 몽둥이를 <b>옆으로 휘두르면 화면의 모든 좀비 체력 1칸</b>씩 (마우스: 빠르게 옆으로 휘두르기 / 휴대폰: 손가락으로 빠르게 옆으로 쓸기)<br>
+      🏏 <b>컴퓨터실에서 학생부장 선생님을 쓰러뜨리고 떨어진 몽둥이를 주먹으로 쳐서 주우면</b> 한 손은 주먹, 한 손은 몽둥이! 몽둥이를 휘두르면 <b>화면의 모든 좀비 체력 1칸</b>씩 (카메라: 오른쪽 손 휘두르기 / 마우스: 오른쪽 클릭 또는 옆으로 휙 / 휴대폰: 두 손가락 톡 또는 옆으로 쓱)<br>
       🦵 카메라에서 조금 떨어져 <b>무릎까지</b> 보이게 서면 <b>무릎 차기·발차기</b>도 돼요! 무릎이나 발을 <b>빠르게 들어 올리면</b> 그쪽 좀비가 파워 펀치처럼 <b>체력 2칸</b> 깎여요. (마우스: 스페이스바나 K 키)<br>
       🔁 다시 때리려면 주먹을 몸 쪽으로 당겼다가 또 내밀어요. 양손을 번갈아 쓰면 빨라요.<br>
       🚪 좀비는 출입문·책상 밑·통로에서, 🦇 박쥐는 커튼 친 창문에서 나타나요. 웨이브가 오를수록 체력이 늘어요.<br>
@@ -235,6 +235,14 @@ const punches = [];         // 이번 프레임에 일어난 펀치 위치들
 const slashes = [];         // 이번 프레임에 휘두른 칼
 const KNIFE_COOLDOWN = 1.0; // 칼을 다시 휘두를 수 있을 때까지(초)
 let knifeReadyAt = 0;
+function swingBat(x, y, dir, h) {   // 몽둥이 휘두르기: 화면의 모든 좀비 체력 -1 (쿨타임 1초)
+  const now = performance.now() / 1000;
+  if (!game.knife || now < knifeReadyAt) return false;
+  knifeReadyAt = now + KNIFE_COOLDOWN;
+  slashes.push({ x, y, dir: dir || 1 });
+  if (h) { h.swing = 0.35; h.swingDir = dir || 1; }
+  return true;
+}
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 function isFist(lm) {
@@ -271,13 +279,12 @@ function processHands(list, t) {   // list: [{ key, lm }]
     const side = h.hist.filter(e => t - e.t <= SIDE_TIME);
     const sideMove = Math.max(...side.map(e => Math.abs(tx - e.tx))) / W;
     const isKnife = game.knife && key === knifeKey;
-    if (isKnife && sideMove >= SIDE_DIST && performance.now() / 1000 >= knifeReadyAt) {   // 칼 든 손: 옆으로 휘두르기
-      knifeReadyAt = performance.now() / 1000 + KNIFE_COOLDOWN;
+    // 몽둥이 든 손: 옆으로 조금만 휘둘러도, 앞으로 내밀어도 휘두르기 (주먹을 쥐지 않아도 됨)
+    if (isKnife && (sideMove >= SIDE_DIST * 0.6 || h.grow >= PUNCH_GROW) && swingBat(h.x, h.y, Math.sign(tx - side[0].tx) || 1, h)) {
       h.cooldownUntil = t + PUNCH_COOLDOWN; h.hist = [{ t, size, tx, ty }];
-      slashes.push({ x: h.x, y: h.y, dir: Math.sign(tx - side[0].tx) || 1 });
-      h.swing = 0.35; h.swingDir = Math.sign(tx - side[0].tx) || 1;
       continue;
     }
+    if (isKnife && list.length >= 2) continue;   // 두 손이면 몽둥이 손은 펀치 대신 휘두르기만
     let power = 0;
     if (h.grow >= PUNCH_GROW) power = (growFast >= PUNCH_GROW || h.grow >= STRONG_GROW) ? 2 : 1;   // 앞으로 내밀기
     else if (sideMove >= SIDE_DIST) power = 1;                                                    // 옆으로 휘두르기
@@ -350,6 +357,7 @@ addEventListener('mousedown', e => {   // 마우스: 왼쪽 클릭 = 약한 펀�
   if (mode !== 'mouse' || !game.running) return;
   if (performance.now() - lastTouch < 800) return;   // 터치 뒤 따라오는 가짜 마우스 클릭은 무시
   const h = hands.mouse || (hands.mouse = { fist: true, grow: 1 });
+  if (e.button === 2 && game.knife) { swingBat(e.clientX, e.clientY, 1, h); return; }   // 몽둥이가 있으면 오른쪽 클릭 = 몽둥이 휘두르기
   const power = e.button === 2 ? 2 : 1;
   h.x = e.clientX; h.y = e.clientY; h.flash = power === 2 ? 0.4 : 0.25;
   punches.push({ x: e.clientX, y: e.clientY, power });
@@ -361,12 +369,9 @@ addEventListener('mousemove', e => {
   if (mode !== 'mouse' || !game.running || !game.knife) return;
   const now = performance.now() / 1000;   // 마우스를 빠르게 옆으로 움직이면 몽둥이 휘두르기
   mouseHist.push({ t: now, x: e.clientX });
-  while (mouseHist.length && now - mouseHist[0].t > SIDE_TIME) mouseHist.shift();
+  while (mouseHist.length && now - mouseHist[0].t > 0.25) mouseHist.shift();
   const dx = e.clientX - mouseHist[0].x;
-  if (Math.abs(dx) >= SIDE_DIST * W && now >= knifeReadyAt) {
-    knifeReadyAt = now + KNIFE_COOLDOWN; mouseHist.length = 0;
-    slashes.push({ x: e.clientX, y: e.clientY, dir: Math.sign(dx) }); if (hands.mouse) { hands.mouse.swing = 0.35; hands.mouse.swingDir = Math.sign(dx); }
-  }
+  if (Math.abs(dx) >= 0.2 * W && swingBat(e.clientX, e.clientY, Math.sign(dx), hands.mouse)) mouseHist.length = 0;   // 옆으로 휙 움직이면 휘두르기
 });
 addEventListener('keydown', e => {   // 마우스 모드: 스페이스바나 K 키 = 발차기(2칸)
   if (mode !== 'mouse' || !game.running) return;
@@ -379,6 +384,7 @@ addEventListener('touchstart', e => {
   if (mode !== 'mouse' || !game.running) return;
   const t = e.changedTouches[0], power = e.touches.length >= 2 ? 2 : 1;
   const h = hands.mouse || (hands.mouse = { fist: true, grow: 1 });
+  if (power === 2 && game.knife) { swingBat(t.clientX, t.clientY, 1, h); return; }   // 몽둥이가 있으면 두 손가락 톡 = 몽둥이 휘두르기
   h.x = t.clientX; h.y = t.clientY; h.flash = power === 2 ? 0.4 : 0.25;
   punches.push({ x: t.clientX, y: t.clientY, power });
   touchHist.length = 0; touchHist.push({ t: performance.now() / 1000, x: t.clientX });
@@ -389,12 +395,9 @@ addEventListener('touchmove', e => {
   const h = hands.mouse; if (h) { h.x = t.clientX; h.y = t.clientY; }
   if (!game.knife) return;
   touchHist.push({ t: now, x: t.clientX });
-  while (touchHist.length && now - touchHist[0].t > 0.25) touchHist.shift();
+  while (touchHist.length && now - touchHist[0].t > 0.4) touchHist.shift();
   const dx = t.clientX - touchHist[0].x;
-  if (Math.abs(dx) >= W * 0.3 && now >= knifeReadyAt) {
-    knifeReadyAt = now + KNIFE_COOLDOWN; touchHist.length = 0;
-    slashes.push({ x: t.clientX, y: t.clientY, dir: Math.sign(dx) }); if (hands.mouse) { hands.mouse.swing = 0.35; hands.mouse.swingDir = Math.sign(dx); }
-  }
+  if (Math.abs(dx) >= W * 0.15 && swingBat(t.clientX, t.clientY, Math.sign(dx), hands.mouse)) touchHist.length = 0;   // 옆으로 쓱 밀면 휘두르기
 }, { passive: true });
 // ===== 첫 화면 이야기: 한 글자씩 나타났다가 지워지고 다음 문장 (따라 읽을 수 있는 속도) =====
 const STORY = [
@@ -1081,7 +1084,7 @@ function punch(x, y, power = 1, label = '') {
 function pickKnife(x, y) {   // 칼 줍기: 이제 한 손은 주먹, 다른 손은 칼
   game.knife = true; sfx('heal');
   for (let i = 0; i < 22; i++) game.parts.push({ x, y, vx: rand(-300, 300), vy: rand(-460, -120), r: rand(3, 7), c: i % 2 ? '#e8f4ff' : '#ffe14a', t: 0.9 });
-  game.texts.push({ x: W / 2, y: H * 0.5, t: 3.4, text: '🏏 몽둥이 획득! 몽둥이 든 손을 옆으로 휘두르면 모든 좀비 체력 -1', color: '#ffe14a', size: 34 });
+  game.texts.push({ x: W / 2, y: H * 0.5, t: 3.4, text: (mode === 'hand' ? '🏏 몽둥이 획득! 오른쪽 손을 휘두르면 모든 좀비 체력 -1' : IS_TOUCH ? '🏏 몽둥이 획득! 두 손가락 톡 또는 옆으로 쓱 = 모든 좀비 -1' : '🏏 몽둥이 획득! 오른쪽 클릭 또는 옆으로 휙 = 모든 좀비 -1'), color: '#ffe14a', size: 34 });
 }
 function knifeSlash(sl) {   // 칼 한 번 휘두르면 화면의 모든 좀비·박쥐 체력 1칸씩
   game.slashFx = { t: 0, dir: sl.dir, y: sl.y };
