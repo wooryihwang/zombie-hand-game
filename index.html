@@ -158,7 +158,8 @@
   <div class="panel">
     <h2>게임 끝!</h2>
     <div class="sub" id="overText"></div>
-    <button class="primary" id="btnAgain">다시 하기</button>
+    <button class="primary" id="btnContinue">▶ 이어서 하기</button>
+    <button class="primary" id="btnAgain">🔄 다시 하기</button>
     <button class="ghost" id="btnMenu">처음 화면</button>
   </div>
 </div>
@@ -621,9 +622,10 @@ function makeLook(kind) {
 
 // ===== 게임 상태 =====
 const game = { running: false };
-function newGame() {
+function newGame(startLevel = 1) {   // startLevel: 이어서 하기면 죽은 레벨부터 (점수·생명은 처음처럼)
+  preloadLevels(startLevel);
   Object.assign(game, {
-    running: true, dead: false, won: false, walk: null, escape: null, knife: false, slashFx: null, score: 0, hp: MAX_HP, wave: 0, zombies: [], corpses: [], kits: [], parts: [], texts: [],
+    running: true, dead: false, won: false, walk: null, escape: null, knife: startLevel > COMPUTER_ROOM, slashFx: null, score: 0, hp: MAX_HP, wave: startLevel - 1, zombies: [], corpses: [], kits: [], parts: [], texts: [],
     toSpawn: 0, spawnTimer: 0, banner: 0, shake: 0, hurtFlash: 0, kills: 0, rings: [], claws: [],
   });
   punches.length = 0;
@@ -1311,6 +1313,9 @@ function showOver() {
   $('over').querySelector('h2').textContent = game.won ? '🎉 학교 탈출 성공!' : '게임 끝!';
   const best = Math.max(game.score, +(localStorage.getItem('zombieBest') || 0));
   localStorage.setItem('zombieBest', best);
+  const cont = $('btnContinue');   // 이어서 하기: 탈출에 성공했거나 레벨 1이면 숨김
+  cont.style.display = !game.won && game.wave > 1 ? '' : 'none';
+  cont.textContent = `▶ 이어서 하기 (레벨 ${game.wave}부터)`;
   $('overText').innerHTML = `점수 <b>${game.score}</b> · 레벨 ${game.wave} (${curLevel().name}) · 처치 ${game.kills}마리<br>최고 점수 ${best}`;
   $('over').classList.remove('hidden');
   $('hud').style.display = 'none';
@@ -1646,7 +1651,8 @@ $('btnMouse').onclick = () => {
   startIntro(() => { mode = 'mouse'; hands = {}; newGame(); });
   INTRO.ready = true;
 };
-$('btnAgain').onclick = () => { $('over').classList.add('hidden'); newGame(); };
+$('btnAgain').onclick = () => { $('over').classList.add('hidden'); newGame(); };   // 다시 하기: 레벨 1부터
+$('btnContinue').onclick = () => { const lv = game.wave; $('over').classList.add('hidden'); newGame(lv); };   // 이어서 하기: 점수만 0, 같은 레벨부터
 $('btnMenu').onclick = () => { game.dead = false; game.running = false; game.claws = []; game.zombies = []; game.kits = []; INTRO.state = 'menu'; INTRO.t = 0; $('over').classList.add('hidden'); $('menu').classList.remove('hidden'); };
 </script>
 <script>
