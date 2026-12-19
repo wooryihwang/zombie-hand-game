@@ -53,7 +53,7 @@
   .card .pic { height: var(--pic, 21vh); width: 100%; display: flex; align-items: flex-end; justify-content: center; }
   .card img { height: 100%; width: auto; max-width: none; object-fit: contain;   /* 키를 똑같이 맞춤 (옆 칸과 조금 겹쳐도 됨) */
     /* 테두리를 따라 노란빛 */
-    filter: drop-shadow(0 0 2px rgba(255,230,120,.95)) drop-shadow(0 0 6px rgba(255,210,70,.8)) drop-shadow(0 0 12px rgba(255,190,40,.5)); }
+    filter: drop-shadow(0 0 3px rgba(255,225,110,.95)) drop-shadow(0 0 9px rgba(255,200,60,.6)); }   /* 노란빛 2겹 (가볍게) */
   .card .nm { font-weight: 800; font-size: clamp(12px, 1.25vw, 19px); margin-top: 6px; text-shadow: 0 1px 3px #000; white-space: nowrap; }
   .card img[src*='boy3'] { height: 86%; } .card img[src*='bat'] { height: 34%; margin-bottom: 30%; }
   .card.scary .nm { color: #ff9a9a; } .card.heal .nm { color: #9fe0ff; }
@@ -197,6 +197,24 @@ const hpFor = (T, wave) => T.hp + (wave <= EASY_UNTIL ? Math.floor((wave - 1) / 
 
 const $ = id => document.getElementById(id);
 const cv = $('game'), ctx = cv.getContext('2d');
+// ===== 느린 컴퓨터 자동 대응: 게임이 느리면 스스로 가볍게 바꿈 =====
+// LITE 0 보통 → 1 그림자·밝기 효과 끄고 해상도 1배 → 2 해상도 더 낮추고 발차기 인식 줄임  (주소 끝에 ?lite=1 또는 ?lite=2 로 직접 정할 수도 있음)
+let LITE = Math.min(2, +(new URLSearchParams(location.search).get('lite') || 0));
+for (const [prop, off] of [['shadowBlur', 0], ['filter', 'none']]) {   // 무거운 효과(그림자 번짐·필터)는 LITE면 무시
+  const d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, prop);
+  if (d && d.set) Object.defineProperty(ctx, prop, { get() { return d.get.call(this); }, set(v) { d.set.call(this, LITE ? off : v); } });
+}
+const perfMon = { t: 0, frames: 0, warm: 0 };
+function watchSpeed(dt) {   // 게임 중 2초마다 초당 화면 수를 재서 40 미만이면 한 단계 가볍게
+  if (!game.running || LITE >= 2) { perfMon.t = perfMon.frames = 0; return; }
+  if ((perfMon.warm += dt) < 3) return;   // 시작 직후 3초는 빼고
+  perfMon.t += dt; perfMon.frames++;
+  if (perfMon.t >= 2) {
+    const fps = perfMon.frames / perfMon.t;
+    perfMon.t = perfMon.frames = 0;
+    if (fps < 40) { LITE++; resize(); console.info('느린 화면 감지 → 가볍게 모드', LITE, Math.round(fps) + 'fps'); }
+  }
+}
 const video = $('cam'), mini = $('mini'), mctx = mini.getContext('2d', { willReadFrequently: true });
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -205,7 +223,7 @@ const nowSec = () => performance.now() / 1000;
 // ===== 화면 크기 =====
 let W = 0, H = 0, skyline = [];
 function resize() {
-  const dpr = Math.min(devicePixelRatio || 1, 1.25);   // 화면 해상도를 너무 높이지 않아 폰·태블릿에서도 부드럽게
+  const dpr = LITE >= 2 ? 0.7 : LITE ? 1 : Math.min(devicePixelRatio || 1, 1.25);   // 화면 해상도를 너무 높이지 않아 폰·태블릿에서도 부드럽게 (느리면 더 낮춤)
   W = innerWidth; H = innerHeight;
   cv.width = W * dpr; cv.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -500,7 +518,7 @@ function detectHand(now) {
     return { key, lm };
   });
   processHands(list, now / 1000);
-  if (poseLandmarker && ++poseFrame % 2 === 0) {   // 몸 인식은 두 프레임에 한 번 (게임이 느려지지 않게)
+  if (poseLandmarker && ++poseFrame % (LITE >= 2 ? 4 : LITE ? 3 : 2) === 0) {   // 몸 인식은 두 프레임에 한 번 (게임이 느려지지 않게)
     const pr = poseLandmarker.detectForVideo(video, now);
     processPose(pr.landmarks?.[0], now / 1000);
   }
@@ -1696,6 +1714,7 @@ let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now; frameDt = dt;
+  watchSpeed((now - (loop.prev || now)) / 1000); loop.prev = now;
   if (mode === 'hand') detectHand(now);
   if (video.srcObject && video.readyState >= 2) drawMini();
   let paused = false;
