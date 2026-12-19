@@ -1514,6 +1514,25 @@ function drawCorpse(c) {
   }
 }
 
+function drawFistIcon(x, y, s, closed) {   // s: 크기. closed=false면 편 손바닥
+  ctx.save(); ctx.translate(x, y);
+  ctx.fillStyle = '#ffcf9e'; ctx.strokeStyle = '#7a4a2a'; ctx.lineWidth = Math.max(2, s * 0.06);
+  ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = s * 0.15;
+  if (closed) {
+    ctx.beginPath(); ctx.roundRect(-s * 0.42, -s * 0.18, s * 0.84, s * 0.62, s * 0.2); ctx.fill(); ctx.stroke();   // 주먹 몸통
+    ctx.shadowBlur = 0;
+    for (let i = 0; i < 4; i++) {   // 손가락 마디 4개
+      ctx.beginPath(); ctx.roundRect(-s * 0.42 + i * s * 0.21, -s * 0.42, s * 0.21, s * 0.34, s * 0.1); ctx.fill(); ctx.stroke();
+    }
+    ctx.beginPath(); ctx.roundRect(-s * 0.36, s * 0.0, s * 0.5, s * 0.17, s * 0.08); ctx.fill(); ctx.stroke();   // 엄지
+  } else {
+    ctx.beginPath(); ctx.roundRect(-s * 0.32, -s * 0.05, s * 0.64, s * 0.5, s * 0.18); ctx.fill(); ctx.stroke();   // 손바닥
+    ctx.shadowBlur = 0;
+    for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.roundRect(-s * 0.32 + i * s * 0.16, -s * 0.5, s * 0.15, s * 0.5, s * 0.07); ctx.fill(); ctx.stroke(); }
+    ctx.save(); ctx.rotate(-0.7); ctx.beginPath(); ctx.roundRect(-s * 0.55, s * 0.05, s * 0.14, s * 0.36, s * 0.07); ctx.fill(); ctx.stroke(); ctx.restore();   // 엄지
+  }
+  ctx.restore();
+}
 function drawFists() {
   for (const r of game.rings) {   // 펀치 충격파
     const k = r.t / 0.35, big = r.power === 2;
@@ -1528,7 +1547,7 @@ function drawFists() {
   for (const hd of Object.values(hands)) {
     if (hd.x === undefined) continue;
     const ready = hd.fist, charge = clamp(((hd.grow || 1) - 1) / (PUNCH_GROW - 1), 0, 1);
-    const r = 34 * (1 + (hd.flash || 0) * 1.5);
+    const r = (IS_TOUCH ? 44 : 34) * (1 + (hd.flash || 0) * 1.5);   // 휴대폰은 손가락에 가리지 않게 조금 크게
     ctx.save();
     ctx.globalAlpha = ready ? 1 : 0.55;
     ctx.fillStyle = ready ? 'rgba(255,90,90,.25)' : 'rgba(255,255,255,.12)';
@@ -1542,7 +1561,7 @@ function drawFists() {
     const knifeHand = game.knife && (key === knifeKey || key === 'mouse');
     const onlyKnife = knifeHand && key !== 'mouse' && Object.keys(hands).length >= 2;   // 두 손이면 이 손은 칼만
     ctx.font = `${Math.round(r * 1.2)}px "Segoe UI Emoji", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    if (!onlyKnife) ctx.fillText(ready ? '👊' : '✋', hd.x, hd.y + 2);
+    if (!onlyKnife) drawFistIcon(hd.x, hd.y + 2, r * 1.15, ready);   // 그림으로 그린 주먹 (이모지가 안 나오는 휴대폰에서도 보임)
     if (knifeHand) {   // 칼: 다시 휘두를 수 있으면 밝게, 휘두르는 중이면 크게 돌아감
       ctx.globalAlpha = performance.now() / 1000 >= knifeReadyAt ? 1 : 0.45;
       const sw = clamp((hd.swing || 0) / 0.35, 0, 1), dir = hd.swingDir || 1;
@@ -1719,7 +1738,7 @@ $('btnHand').onclick = async () => {
 };
 $('btnMouse').onclick = () => {
   startAudio();
-  startIntro(() => { mode = 'mouse'; hands = {}; newGame(); });
+  startIntro(() => { mode = 'mouse'; hands = { mouse: { x: W / 2, y: H * 0.72, fist: true, grow: 1, flash: 0 } }; newGame(); });   // 주먹이 처음부터 화면에 보이도록 (휴대폰은 마우스 움직임이 없음)
   INTRO.ready = true;
 };
 $('btnAgain').onclick = () => { $('over').classList.add('hidden'); newGame(); };   // 다시 하기: 레벨 1부터
