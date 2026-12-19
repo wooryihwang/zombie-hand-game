@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>손짓 좀비 디펜스</title>
 <style>
   * { box-sizing: border-box; }
@@ -39,7 +39,10 @@
   .story { background: rgba(8,10,14,.78); border: 2px solid rgba(159,232,112,.35); border-radius: 16px;
     padding: 14px 20px; font-size: 17px; line-height: 1.7; margin: 4px 0 10px; text-align: left;
     box-shadow: 0 10px 30px rgba(0,0,0,.6); animation: storyIn 1.2s ease-out; }
-  .story b { color: #ffd166; } .story .red { color: #ff6b6b; font-size: 19px; font-weight: 800; }
+  .story { min-height: 4.2em; display: flex; align-items: center; flex-wrap: wrap; }
+  .story .caret { color: #9fe870; animation: blink .8s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .story b, .story .hl { color: #ffd166; font-weight: 700; } .story .red { color: #ff6b6b; font-size: 19px; font-weight: 800; }
   @keyframes storyIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
   details.howbox { margin-top: 8px; text-align: left; }
   details.howbox summary { cursor: pointer; text-align: left; opacity: .85; font-weight: 700; }
@@ -68,6 +71,32 @@
   #status { min-height: 1.6em; margin-top: 14px; color: #ffd166; }
   #pauseMsg { position: fixed; left: 0; right: 0; top: 40%; text-align: center; font-size: 30px;
     font-weight: 800; text-shadow: 0 2px 6px #000; pointer-events: none; display: none; }
+  /* ===== 휴대폰: 세로 화면 ===== */
+  html, body, canvas#game { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  @media (max-width: 760px) and (orientation: portrait) {
+    #menu .panel { top: 3vh; bottom: auto; max-height: 94vh; overflow-y: auto; touch-action: pan-y; }
+    #menu h1 { font-size: 28px; }
+    .story { font-size: 14px; line-height: 1.6; padding: 10px 14px; }
+    .story .red { font-size: 15px; }
+    #menu .panel button { font-size: 17px; padding: 12px 18px; width: 100%; margin: 4px 0; }
+    .how { font-size: 13px; }
+    .cast { display: none; }
+    #hud { font-size: 17px; padding: 10px 12px; padding-top: max(10px, env(safe-area-inset-top)); }
+    .panel { padding: 16px; } h2 { font-size: 30px; } button { font-size: 18px; padding: 12px 20px; }
+  }
+  /* ===== 휴대폰: 가로 화면 (높이가 낮음) ===== */
+  @media (max-height: 500px) {
+    #menu .panel { top: 3vh; width: min(520px, 58vw); max-height: 94vh; overflow-y: auto; touch-action: pan-y; }
+    #menu h1 { font-size: 24px; }
+    .story { font-size: 12.5px; line-height: 1.5; padding: 8px 12px; margin: 2px 0 6px; }
+    .story .red { font-size: 13.5px; }
+    #menu .panel button { font-size: 15px; padding: 9px 14px; }
+    #status { margin-top: 4px; }
+    .how { font-size: 12px; }
+    .cast { display: none; }
+    #hud { font-size: 16px; padding: 8px 14px; }
+    h2 { font-size: 26px; } button { font-size: 16px; padding: 10px 18px; }
+  }
 </style>
 </head>
 <body>
@@ -85,20 +114,15 @@
 <div class="overlay" id="menu">
   <div class="panel">
     <h1>손짓 좀비 디펜스</h1>
-    <div class="story">
-      📖 5교시, 텅 빈 특별실. 어젯밤 늦게까지 깨어 있던 나는 책상에 엎드려 <b>깜빡 잠이 들었다…</b><br>
-      그사이 복도 창문 너머로 <b>무언가 어른거리기 시작했다.</b> 하나, 둘… 점점 늘어난다.<br>
-      쿵… 쿵… 누군가 창문을 두드린다.<br>
-      <span class="red">눈을 떠라! 두 주먹을 쥐고 교실을 지켜라!</span>
-    </div>
+    <div class="story" id="story"><span id="storyText"></span><span class="caret">▌</span></div>
     <button class="primary" id="btnHand">📷 카메라로 시작</button>
     <button class="ghost" id="btnMouse">🖱️ 마우스로 시작</button>
     <div id="status"></div>
     <details class="howbox"><summary>🎮 조작 방법 보기</summary>
     <div class="how">
       ✊ <b>두 손 모두 주먹</b>을 쥐고 카메라에 보이게 들어요. 화면에 주먹 표시가 따라다녀요.<br>
-      👊 주먹을 <b>카메라 쪽으로 아주 빠르게</b> 내밀면 파워 펀치! 좀비 <b>체력 2칸</b>, 천천히 내밀거나 <b>옆으로 휘두르면 1칸</b> 깎여요. (마우스: 왼쪽 클릭 1칸, 오른쪽 클릭 2칸)<br>
-      🔪 <b>컴퓨터실을 통과하면 칼 획득!</b> 칼을 <b>옆으로 휘두르면 화면의 모든 좀비 체력 1칸</b>씩 (마우스: 빠르게 옆으로 휘두르기)<br>
+      👊 주먹을 <b>카메라 쪽으로 아주 빠르게</b> 내밀면 파워 펀치! 좀비 <b>체력 2칸</b>, 천천히 내밀거나 <b>옆으로 휘두르면 1칸</b> 깎여요. (마우스: 왼쪽 클릭 1칸, 오른쪽 클릭 2칸 / 휴대폰: 톡 1칸, 두 손가락 톡 2칸)<br>
+      🔪 <b>컴퓨터실을 통과하면 칼 획득!</b> 칼을 <b>옆으로 휘두르면 화면의 모든 좀비 체력 1칸</b>씩 (마우스: 빠르게 옆으로 휘두르기 / 휴대폰: 손가락으로 빠르게 옆으로 쓸기)<br>
       🦵 카메라에서 조금 떨어져 <b>무릎까지</b> 보이게 서면 <b>무릎 차기·발차기</b>도 돼요! 무릎이나 발을 <b>빠르게 들어 올리면</b> 그쪽 좀비가 파워 펀치처럼 <b>체력 2칸</b> 깎여요. (마우스: 스페이스바나 K 키)<br>
       🔁 다시 때리려면 주먹을 몸 쪽으로 당겼다가 또 내밀어요. 양손을 번갈아 쓰면 빨라요.<br>
       🚪 좀비는 출입문·책상 밑·통로에서, 🦇 박쥐는 커튼 친 창문에서 나타나요. 웨이브가 오를수록 체력이 늘어요.<br>
@@ -107,25 +131,25 @@
     </details>
   </div>
     <div class="cast">
-      <div class="card"><div class="pic"><img src="img/walker.png?v=12" alt=""></div><div class="nm">남학생 좀비</div>
+      <div class="card"><div class="pic"><img src="img/walker.webp?v=15" alt=""></div><div class="nm">남학생 좀비</div>
         <div class="hp">■■■■■■</div><div class="st">체력 <b>6</b> · 속도 보통<br>천천히 걸어와요</div></div>
-      <div class="card"><div class="pic"><img src="img/boy2.png?v=12" alt=""></div><div class="nm">안경 남학생</div>
+      <div class="card"><div class="pic"><img src="img/boy2.webp?v=15" alt=""></div><div class="nm">안경 남학생</div>
         <div class="hp">■■■■■■■■■</div><div class="st">체력 <b>9</b> · 느림<br>통통하고 튼튼해요</div></div>
-      <div class="card"><div class="pic"><img src="img/boy3.png?v=12" alt=""></div><div class="nm">꼬마 남학생</div>
+      <div class="card"><div class="pic"><img src="img/boy3.webp?v=15" alt=""></div><div class="nm">꼬마 남학생</div>
         <div class="hp">■■■■</div><div class="st">체력 <b>4</b> · 빠름<br>작아서 맞히기 어려워요</div></div>
-      <div class="card"><div class="pic"><img src="img/girl.png?v=12" alt=""></div><div class="nm">여학생 좀비</div>
+      <div class="card"><div class="pic"><img src="img/girl.webp?v=15" alt=""></div><div class="nm">여학생 좀비</div>
         <div class="hp">■■■</div><div class="st">체력 <b>3</b> · 속도 보통<br><b>여기저기서 우르르</b> 몰려와요</div></div>
-      <div class="card"><div class="pic"><img src="img/girl2.png?v=12" alt=""></div><div class="nm">체육복 여학생</div>
+      <div class="card"><div class="pic"><img src="img/girl2.webp?v=15" alt=""></div><div class="nm">체육복 여학생</div>
         <div class="hp">■■</div><div class="st">체력 <b>2</b> · 아주 빠름<br>무리 지어 달려와요</div></div>
-      <div class="card"><div class="pic"><img src="img/girl3.png?v=12" alt=""></div><div class="nm">가디건 여학생</div>
+      <div class="card"><div class="pic"><img src="img/girl3.webp?v=15" alt=""></div><div class="nm">가디건 여학생</div>
         <div class="hp">■■■■■</div><div class="st">체력 <b>5</b> · 조금 느림<br>여학생 중 가장 튼튼</div></div>
-      <div class="card scary"><div class="pic"><img src="img/runner.png?v=12" alt=""></div><div class="nm">선도부장 좀비</div>
+      <div class="card scary"><div class="pic"><img src="img/runner.webp?v=15" alt=""></div><div class="nm">선도부장 좀비</div>
         <div class="hp">■■■■</div><div class="st">체력 <b>4</b> · 몸놀림 빠름<br><b>좌우로 피하며</b> 다가와요</div></div>
-      <div class="card heal"><div class="pic"><img src="img/nurse.png?v=12" alt=""></div><div class="nm">보건선생님 좀비</div>
+      <div class="card heal"><div class="pic"><img src="img/nurse.webp?v=15" alt=""></div><div class="nm">보건선생님 좀비</div>
         <div class="hp">■■■■■■</div><div class="st">체력 <b>6</b> · 가끔 나타남<br>교무실·보건실에만! 잡으면 <b>약상자</b></div></div>
-      <div class="card scary"><div class="pic"><img src="img/brute.png?v=12" alt=""></div><div class="nm">학생부장 선생님</div>
+      <div class="card scary"><div class="pic"><img src="img/brute.webp?v=15" alt=""></div><div class="nm">학생부장 선생님</div>
         <div class="hp">■■■■■■■■■■■■</div><div class="st">체력 <b>12</b> · 가장 크고 셈<br>출석부와 회초리!</div></div>
-      <div class="card"><div class="pic"><img src="img/bat.png?v=12" alt="" style="max-height:40px"></div><div class="nm">박쥐</div>
+      <div class="card"><div class="pic"><img src="img/bat.webp?v=15" alt="" style="max-height:40px"></div><div class="nm">박쥐</div>
         <div class="hp">■■</div><div class="st">체력 <b>2</b> · 날아옴<br>한 번 할퀴고 사라져요</div></div>
     </div>
 </div>
@@ -175,7 +199,7 @@ const nowSec = () => performance.now() / 1000;
 // ===== 화면 크기 =====
 let W = 0, H = 0, skyline = [];
 function resize() {
-  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const dpr = Math.min(devicePixelRatio || 1, 1.25);   // 화면 해상도를 너무 높이지 않아 폰·태블릿에서도 부드럽게
   W = innerWidth; H = innerHeight;
   cv.width = W * dpr; cv.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -307,8 +331,11 @@ addEventListener('mousemove', e => {
   const h = hands.mouse || (hands.mouse = { flash: 0, fist: true, grow: 1 });
   h.x = e.clientX; h.y = e.clientY;
 });
+let lastTouch = 0;
+addEventListener('touchstart', () => { lastTouch = performance.now(); }, { passive: true, capture: true });
 addEventListener('mousedown', e => {   // 마우스: 왼쪽 클릭 = 약한 펀치(1칸), 오른쪽 클릭 = 센 펀치(2칸)
   if (mode !== 'mouse' || !game.running) return;
+  if (performance.now() - lastTouch < 800) return;   // 터치 뒤 따라오는 가짜 마우스 클릭은 무시
   const h = hands.mouse || (hands.mouse = { fist: true, grow: 1 });
   const power = e.button === 2 ? 2 : 1;
   h.x = e.clientX; h.y = e.clientY; h.flash = power === 2 ? 0.4 : 0.25;
@@ -333,10 +360,64 @@ addEventListener('keydown', e => {   // 마우스 모드: 스페이스바나 K �
   if (e.code === 'Space' || e.code === 'KeyK') { e.preventDefault(); kicks.push({ x: mouseX, what: '발차기' }); }
 });
 addEventListener('contextmenu', e => { if (mode === 'mouse' && game.running) e.preventDefault(); });
+// 휴대폰 터치: 손가락으로 톡 = 펀치(1칸), 두 손가락으로 톡 = 센 펀치(2칸), 칼이 있으면 빠르게 옆으로 쓸기 = 칼질
+const touchHist = [];
 addEventListener('touchstart', e => {
   if (mode !== 'mouse' || !game.running) return;
-  const t = e.touches[0]; punches.push({ x: t.clientX, y: t.clientY });
+  const t = e.changedTouches[0], power = e.touches.length >= 2 ? 2 : 1;
+  const h = hands.mouse || (hands.mouse = { fist: true, grow: 1 });
+  h.x = t.clientX; h.y = t.clientY; h.flash = power === 2 ? 0.4 : 0.25;
+  punches.push({ x: t.clientX, y: t.clientY, power });
+  touchHist.length = 0; touchHist.push({ t: performance.now() / 1000, x: t.clientX });
 }, { passive: true });
+addEventListener('touchmove', e => {
+  if (mode !== 'mouse' || !game.running) return;
+  const t = e.changedTouches[0], now = performance.now() / 1000;
+  const h = hands.mouse; if (h) { h.x = t.clientX; h.y = t.clientY; }
+  if (!game.knife) return;
+  touchHist.push({ t: now, x: t.clientX });
+  while (touchHist.length && now - touchHist[0].t > 0.25) touchHist.shift();
+  const dx = t.clientX - touchHist[0].x;
+  if (Math.abs(dx) >= W * 0.3 && now >= knifeReadyAt) {
+    knifeReadyAt = now + KNIFE_COOLDOWN; touchHist.length = 0;
+    slashes.push({ x: t.clientX, y: t.clientY, dir: Math.sign(dx) });
+  }
+}, { passive: true });
+// ===== 첫 화면 이야기: 한 글자씩 나타났다가 지워지고 다음 문장 (따라 읽을 수 있는 속도) =====
+const STORY = [
+  [['📖 5교시, 텅 빈 특별실.', '']],
+  [['어젯밤 늦게까지 깨어 있던 나는 책상에 엎드려 ', ''], ['깜빡 잠이 들었다…', 'b']],
+  [['그사이 복도 창문 너머로 ', ''], ['무언가 어른거리기 시작했다.', 'b']],
+  [['하나, 둘… 점점 늘어난다.', '']],
+  [['쿵… 쿵… 누군가 창문을 두드린다.', '']],
+  [['눈을 떠라! 두 주먹을 쥐고 교실을 지켜라!', 'red']],
+];
+const TYPE_MS = 110, HOLD_MS = 1600, ERASE_MS = 28;   // 한 글자 나타나는 시간, 다 쓴 뒤 머무는 시간, 지우는 속도
+(function storyTyper() {
+  const el = $('storyText'); let si = 0, n = 0, phase = 'type';
+  const total = st => st.reduce((a, [t]) => a + [...t].length, 0);
+  const render = (st, k) => {
+    let out = '';
+    for (const [t, cls] of st) {
+      const ch = [...t], take = ch.slice(0, Math.max(0, k)).join(''); k -= ch.length;
+      if (take) out += cls ? `<span class="${cls === 'b' ? 'hl' : 'red'}">${take}</span>` : take;
+      if (k <= 0) break;
+    }
+    el.innerHTML = out;
+  };
+  function tick() {
+    if ($('menu').classList.contains('hidden')) { setTimeout(tick, 500); return; }
+    const st = STORY[si], L = total(st);
+    if (phase === 'type') { n++; render(st, n); if (n >= L) { phase = 'hold'; return setTimeout(tick, si === STORY.length - 1 ? HOLD_MS * 2 : HOLD_MS); } return setTimeout(tick, TYPE_MS); }
+    if (phase === 'hold') { phase = 'erase'; return setTimeout(tick, ERASE_MS); }
+    n--; render(st, n);
+    if (n <= 0) { phase = 'type'; si = (si + 1) % STORY.length; return setTimeout(tick, 400); }
+    setTimeout(tick, ERASE_MS);
+  }
+  tick();
+})();
+const IS_TOUCH = matchMedia('(pointer: coarse)').matches;
+if (IS_TOUCH) $('btnMouse').textContent = '👆 터치로 시작';   // 휴대폰에서는 터치로
 
 const status = msg => $('status').textContent = msg;
 
@@ -352,6 +433,7 @@ async function openCamera(deviceId) {
   await video.play();
   lastVideoTime = -1; blackTime = 0;
   mini.style.display = 'block';   // 카메라가 켜지면 바로 왼쪽 아래에 영상 표시
+  if (video.videoWidth && video.videoHeight) { mini.style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`; mini.height = Math.round(mini.width * video.videoHeight / video.videoWidth); }
   camDevices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
   const cur = stream.getVideoTracks()[0].getSettings().deviceId;
   camIndex = Math.max(0, camDevices.findIndex(d => d.deviceId === cur));
@@ -552,6 +634,7 @@ function newGame() {
 }
 function nextWave() {
   game.wave++;
+  preloadLevels(game.wave + 1);
   game.toSpawn = 2 + game.wave;   // 레벨 1: 3마리 → 레벨 14: 16마리
   game.spawnTimer = 1.5 + WALK_IN;
   game.banner = 2.6;
@@ -735,9 +818,22 @@ function updateHud() {
 
 // ===== 배경 그림 위치와 원근 =====
 // 배경(2000×1500)을 화면에 꽉 차게(cover) 그림. 좀비는 출발점에서 화면 아래 가운데(플레이어)로 걸어옴.
-function view() {
-  const sc = Math.max(W / 2000, H / 1500), dw = 2000 * sc, dh = 1500 * sc;
-  return { dw, dh, ox: (W - dw) / 2, oy: (H - dh) / 2 };
+function view() {   // 배경(2000×1500)을 화면에 맞춤. 세로 화면(휴대폰)은 좌우가 너무 잘리지 않게 하고 그림을 아래쪽에 둠
+  const portrait = H > W * 1.05;
+  const sc = portrait ? Math.max(W / 2000, Math.min(H / 1500, W / 1240)) : Math.max(W / 2000, H / 1500);
+  const dw = 2000 * sc, dh = 1500 * sc;
+  return { dw, dh, ox: (W - dw) / 2, oy: portrait ? H - dh : (H - dh) / 2 };
+}
+const BACKDROP = new Map();
+function drawBackdrop(img) {   // 세로 화면에서 그림 위쪽 빈 곳을 흐리게 늘린 배경으로 채움 (작게 줄였다 늘려서 가볍게 흐림)
+  const V = view();
+  if (V.oy < 2 || !img || !img.complete || !img.naturalWidth) return;
+  let c = BACKDROP.get(img);
+  if (!c) { c = document.createElement('canvas'); c.width = 32; c.height = 24; c.getContext('2d').drawImage(img, 0, 0, 32, 24); BACKDROP.set(img, c); }
+  const sc = Math.max(W / 32, H / 24);
+  ctx.save(); ctx.globalAlpha = 0.55; ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(c, (W - 32 * sc) / 2, (H - 24 * sc) / 2, 32 * sc, 24 * sc);
+  ctx.restore();
 }
 function proj(z) {
   const V = view(), t = prog(z);
@@ -761,14 +857,18 @@ function proj(z) {
   const hF = F ? 1.07 * Math.max(0.01, fy - F.hz) : 0.1 + Math.max(0, fy - 0.43) * 1.3;
   return { x: V.ox + fx * V.dw, y: V.oy + (fy - lift) * V.dh, floor: lift * V.dh, s: sk * hF * V.dh / (H * 0.7), t };
 }
-const IMG_VER = 14;   // 그림을 바꾸면 숫자를 올려서 브라우저가 새 그림을 받게 함
+const IMG_VER = 15;   // 그림을 바꾸면 숫자를 올려서 브라우저가 새 그림을 받게 함
 const SPR = {};
-for (const k of ['walker', 'boy2', 'boy3', 'girl', 'girl2', 'girl3', 'runner', 'nurse', 'brute', 'bat']) { SPR[k] = new Image(); SPR[k].src = `img/${k}.png?v=${IMG_VER}`; }
+for (const k of ['walker', 'boy2', 'boy3', 'girl', 'girl2', 'girl3', 'runner', 'nurse', 'brute', 'bat']) { SPR[k] = new Image(); SPR[k].src = `img/${k}.webp?v=${IMG_VER}`; }
 // ===== 레벨: 교실을 나와 학교를 빠져나가는 길 (사진을 만화풍으로 바꾼 배경) =====
 const LEVELS = [
   '5층 1학년 교실', '5층 화장실', '5층 중앙 계단', '4층 2학년 교실', '4층 동측 계단', '3층 3학년 교실', '2층 교무실',
   '컴퓨터실', '중앙 현관', '보건실', '운동장', '학교 화단', '등교 출입로', '교문',
-].map((name, i) => ({ name, img: (() => { const im = new Image(); im.src = `img/lv${String(i + 1).padStart(2, '0')}.jpg?v=${IMG_VER}`; return im; })() }));
+].map((name, i) => ({ name, img: new Image(), src: `img/lv${String(i + 1).padStart(2, '0')}.webp?v=${IMG_VER}` }));
+function preloadLevels(from) {   // 배경은 필요할 때(지금 레벨과 다음 레벨)만 내려받아 처음 시작을 빠르게
+  for (let n = from; n <= Math.min(from + 1, LEVELS.length); n++) { const L = LEVELS[n - 1]; if (!L.img.src) L.img.src = L.src; }
+}
+preloadLevels(1);   // 레벨 1·2 배경은 이야기 장면을 보는 동안 미리 받음
 const COMPUTER_ROOM = 8;
 const NURSE_LEVELS = [7, 10];   // 약상자를 든 보건선생님이 나오는 레벨: 2층 교무실, 보건실   // 원래 배경(문·책상 밑 등장 위치를 맞춰 둔 곳)
 const curLevel = () => LEVELS[clamp(game.wave, 1, LEVELS.length) - 1];
@@ -777,11 +877,11 @@ const WALK_OUT = 1.8, WALK_IN = 1.1;   // 앞으로 걸어 나가는 시간, 다
 // ===== 첫 장면(이야기): 엎드려 자는 학생 + 복도 창밖의 좀비들 =====
 const loadImg = src => { const i = new Image(); i.src = `${src}?v=${IMG_VER}`; return i; };
 const ROOM = {
-  sleep: { img: loadImg('img/intro_sleep.jpg'), mask: loadImg('img/intro_sleep_mask.png') },
-  look:  { img: loadImg('img/intro_look.jpg'),  mask: loadImg('img/intro_look_mask.png') },
+  sleep: { img: loadImg('img/intro_sleep.webp'), mask: loadImg('img/intro_sleep_mask.webp') },
+  look:  { img: loadImg('img/intro_look.webp'),  mask: loadImg('img/intro_look_mask.webp') },
 };
 const SIDE = {};   // 창밖을 지나가는 좀비 옆모습 (모두 오른쪽을 봄)
-for (const k of ['walker', 'girl', 'brute', 'boy3', 'girl2', 'runner']) SIDE[k] = loadImg(`img/side_${k}.png`);
+for (const k of ['walker', 'girl', 'brute', 'boy3', 'girl2', 'runner']) SIDE[k] = loadImg(`img/side_${k}.webp`);
 const INTRO = { state: 'menu', t: 0, ready: false, onDone: null, knocks: 0, knockT: 0 };
 const WL = document.createElement('canvas'); WL.width = 800; WL.height = 600;   // 창밖 좀비 그리는 층 (사진 좌표의 절반)
 const wctx = WL.getContext('2d');
@@ -841,6 +941,7 @@ function drawIntro(dt) {
   let sh = INTRO.knockT * 30;
   ctx.save();
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  drawBackdrop(ROOM.sleep.img);
   if (INTRO.state === 'menu') {
     updateWinZ(dt, 0);
     if (Math.floor(t / 4.5) !== Math.floor((t - dt) / 4.5)) knockSound();   // 가끔 쿵…
@@ -1160,7 +1261,7 @@ function gameOver() {
   setTimeout(() => { if (game.dead) showOver(); }, 1100);
 }
 const ESCAPE_TIME = 5.2;   // 노란 차를 타고 교문 밖으로 탈출하는 장면 길이(초)
-const VAN = new Image(); VAN.src = `img/van.png?v=${IMG_VER}`;
+const VAN = new Image(); VAN.src = `img/van.webp?v=${IMG_VER}`;
 function winGame() {   // 14개 장소를 모두 지나 노란 차로 학교 탈출
   game.running = false; game.won = true; game.zombies = []; game.kits = [];
   game.escape = { t: 0, rev: 0 };
@@ -1174,6 +1275,7 @@ function updateEscape(dt) {
 function drawEscape() {   // 교문 그림 위에서 노란 차가 출입구 쪽으로 달려 나감
   const e = game.escape, V = view(), BG = curLevel().img;
   ctx.fillStyle = '#0c0f14'; ctx.fillRect(0, 0, W, H);
+  drawBackdrop(BG);
   if (BG.complete && BG.naturalWidth) ctx.drawImage(BG, V.ox, V.oy, V.dw, V.dh);
   const k = clamp((e.t - 1.0) / 3.2, 0, 1), ease = k * k * (3 - 2 * k);
   const sx = V.ox + V.dw * 0.5, sy = V.oy + V.dh * 1.02;      // 출발: 화면 앞쪽 가운데
@@ -1192,7 +1294,7 @@ function drawEscape() {   // 교문 그림 위에서 노란 차가 출입구 쪽
   }
   ctx.textAlign = 'center'; ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(0,0,0,.75)';
   const msg = e.t < 1.2 ? '🚐 노란 차에 올라타!' : '부릉부릉~ 학교 탈출!';
-  ctx.font = `bold ${Math.round(H * 0.065)}px sans-serif`; ctx.fillStyle = '#ffe14a';
+  ctx.font = `bold ${Math.round(Math.min(H * 0.065, W * 0.07))}px sans-serif`; ctx.fillStyle = '#ffe14a';
   ctx.strokeText(msg, W / 2, H * 0.2); ctx.fillText(msg, W / 2, H * 0.2);
   const f = clamp((e.t - (ESCAPE_TIME - 1.0)) / 1.0, 0, 1);
   if (f > 0) { ctx.fillStyle = `rgba(255,255,255,${f})`; ctx.fillRect(0, 0, W, H); }
@@ -1219,6 +1321,7 @@ function drawScene() {
     const k = clamp(w.t / WALK_IN, 0, 1);
     zoom = 1.18 - 0.18 * (1 - (1 - k) * (1 - k)); bob = Math.sin(w.t * Math.PI * 2.4) * H * 0.01 * (1 - k); dark = 1 - k;
   }
+  drawBackdrop(BG);
   ctx.save();
   ctx.translate(W / 2, H * 0.55 + bob); ctx.scale(zoom, zoom); ctx.translate(-W / 2, -H * 0.55);
   if (BG.complete && BG.naturalWidth) ctx.drawImage(BG, V.ox, V.oy, V.dw, V.dh);
@@ -1444,7 +1547,10 @@ function render() {
     ctx.textAlign = 'center';
     for (const tx of game.texts) {
       ctx.globalAlpha = clamp(tx.t, 0, 1);
-      ctx.font = `bold ${tx.size || (tx.big ? 34 : 24)}px sans-serif`;
+      const fs = tx.size || (tx.big ? 34 : 24);
+      ctx.font = `bold ${fs}px sans-serif`;
+      const tw = ctx.measureText(tx.text).width;
+      if (tw > W * 0.94) ctx.font = `bold ${Math.floor(fs * W * 0.94 / tw)}px sans-serif`;   // 좁은 화면(휴대폰)에서도 글자가 잘리지 않게
       if (tx.size) { ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.strokeText(tx.text, tx.x, tx.y); }
       ctx.fillStyle = tx.color || (tx.big ? '#ff9f43' : '#ffd166'); ctx.fillText(tx.text, tx.x, tx.y);
     }
@@ -1467,10 +1573,11 @@ function render() {
   if (game.claws && game.claws.length) drawClaws();
   if (game.running && game.banner > 0) {
     ctx.globalAlpha = clamp(game.banner, 0, 1);
-    ctx.fillStyle = '#9fe870'; ctx.font = `bold ${Math.round(H * 0.09)}px sans-serif`; ctx.textAlign = 'center';
+    const bs = Math.min(H * 0.09, W * 0.13);
+    ctx.fillStyle = '#9fe870'; ctx.font = `bold ${Math.round(bs)}px sans-serif`; ctx.textAlign = 'center';
     ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(0,0,0,.75)';
     ctx.strokeText(`레벨 ${game.wave}`, W / 2, H * 0.3); ctx.fillText(`레벨 ${game.wave}`, W / 2, H * 0.3);
-    ctx.font = `bold ${Math.round(H * 0.045)}px sans-serif`; ctx.fillStyle = '#ffffff';
+    ctx.font = `bold ${Math.round(bs * 0.5)}px sans-serif`; ctx.fillStyle = '#ffffff';
     ctx.strokeText(`📍 ${curLevel().name}`, W / 2, H * 0.3 + H * 0.07); ctx.fillText(`📍 ${curLevel().name}`, W / 2, H * 0.3 + H * 0.07);
     ctx.globalAlpha = 1;
   }
@@ -1533,6 +1640,10 @@ $('btnMouse').onclick = () => {
 };
 $('btnAgain').onclick = () => { $('over').classList.add('hidden'); newGame(); };
 $('btnMenu').onclick = () => { game.dead = false; game.running = false; game.claws = []; game.zombies = []; game.kits = []; INTRO.state = 'menu'; INTRO.t = 0; $('over').classList.add('hidden'); $('menu').classList.remove('hidden'); };
+</script>
+<script>
+  // 한 번 받은 그림·인식 모델을 기기에 저장해 두고 다음부터는 바로 불러옴 (와이파이가 느려도 빠르게)
+  if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
 </body>
 </html>
