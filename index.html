@@ -1735,6 +1735,21 @@ function render() {
   if (game.running) drawFists();
 }
 
+// ===== 속도 표시 (주소 끝에 ?speed=1) : 화면 수(fps)·손 인식 시간·가볍게 단계 =====
+const SHOW_SPEED = new URLSearchParams(location.search).has('speed');
+const spd = { t: 0, n: 0, fps: 0 };
+function drawSpeed(dt) {
+  spd.t += dt; spd.n++;
+  if (spd.t >= 0.5) { spd.fps = spd.n / spd.t; spd.t = spd.n = 0; }
+  const lines = [`화면 ${Math.round(spd.fps)}fps  (40 이상이면 좋음)`,
+    mode === 'hand' ? `손 인식 ${det.hand.toFixed(1)}ms · 몸 인식 ${poseOff ? '꺼짐' : det.pose.toFixed(1) + 'ms'}  (합 22ms 미만이면 좋음)` : '마우스·터치 모드',
+    `가볍게 단계 ${LITE} · 카메라 ${camSmall ? '320×240' : '640×480'}`];
+  ctx.save(); ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 20;
+  ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(W - w - 10, 44, w, lines.length * 22 + 12);
+  ctx.fillStyle = '#9fe870'; lines.forEach((l, i) => ctx.fillText(l, W - w, 50 + i * 22));
+  ctx.restore();
+}
 // ===== 메인 반복 =====
 let last = performance.now();
 function loop(now) {
@@ -1758,6 +1773,7 @@ function loop(now) {
   }
   else { punches.length = 0; kicks.length = 0; }
   render();
+  if (SHOW_SPEED) drawSpeed(dt);
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
