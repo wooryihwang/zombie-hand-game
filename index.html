@@ -362,7 +362,7 @@ function kick(x, what = '킥') {
   if (kit) return punch(kit.x, kit.y, 2, what);
   punch(x, H * 0.82, 2, what);   // 헛발질
 }
-window.zombieDebug = { processHands, processPose, kick, kicks, hands: () => hands, spawnBat: () => spawnBat(), game: () => game, hitBox, punch, addClaw, types: () => TYPES, spawn: k => spawn(k), kits: () => game.kits, intro: () => INTRO, slash: (dir = 1) => slashes.push({ x: W / 2, y: H / 2, dir }) };   // 콘솔에서 가짜 손 데이터로 시험할 때 사용
+window.zombieDebug = { speed: () => ({ det, check: checkDetectSpeed, state: () => ({ poseOff, camSmall, LITE }) }), processHands, processPose, kick, kicks, hands: () => hands, spawnBat: () => spawnBat(), game: () => game, hitBox, punch, addClaw, types: () => TYPES, spawn: k => spawn(k), kits: () => game.kits, intro: () => INTRO, slash: (dir = 1) => slashes.push({ x: W / 2, y: H / 2, dir }) };   // 콘솔에서 가짜 손 데이터로 시험할 때 사용
 
 addEventListener('mousemove', e => {
   if (mode !== 'mouse') return;
@@ -460,8 +460,9 @@ let stream = null, camDevices = [], camIndex = 0, blackTime = 0, frameNo = 0;
 let landmarker = null, poseLandmarker = null, lastVideoTime = -1, handLost = 0, poseFrame = 0;
 async function openCamera(deviceId) {
   if (stream) stream.getTracks().forEach(t => t.stop());
-  const v = deviceId ? { deviceId: { exact: deviceId }, width: 640, height: 480 }
-                     : { width: 640, height: 480, facingMode: 'user' };
+  const cw = camSmall ? 320 : 640, ch = camSmall ? 240 : 480;   // 느린 컴퓨터는 작은 영상으로 (인식할 픽셀 1/4)
+  const v = deviceId ? { deviceId: { exact: deviceId }, width: cw, height: ch }
+                     : { width: cw, height: ch, facingMode: 'user' };
   stream = await navigator.mediaDevices.getUserMedia({ video: v, audio: false });
   video.srcObject = stream;
   await video.play();
@@ -508,18 +509,43 @@ async function initHand() {
   status('');
 }
 
+// ===== 카메라 인식 속도 재기: 느리면 자동으로 가볍게 =====
+// 1단계 무릎·발 인식 끄기(계산 절반) → 2단계 카메라 영상을 320×240으로 줄이기
+let camSmall = LITE >= 2, poseOff = LITE >= 1;
+const det = { hand: 0, pose: 0, n: 0, step: 0 };
+function checkDetectSpeed() {
+  if (++det.n < 45 || !game.running) return;   // 1.5초쯤 모아서 판단
+  det.n = 0;
+  const total = det.hand + (poseOff ? 0 : det.pose);
+  if (total < 22) return;   // 한 번 인식에 22ms 미만이면 충분히 빠름
+  if (!poseOff && poseLandmarker) {
+    poseOff = true; processPose(null);   // 남아 있던 다리 정보 지움
+    game.texts.push({ x: W / 2, y: H * 0.3, t: 2.4, text: '⚡ 느린 컴퓨터: 발차기 인식을 끄고 주먹을 빠르게!', color: '#9fe0ff', size: 26 });
+  } else if (!camSmall && stream) {
+    camSmall = true;
+    stream.getVideoTracks()[0].applyConstraints({ width: 320, height: 240 }).catch(() => {});
+    game.texts.push({ x: W / 2, y: H * 0.3, t: 2.4, text: '⚡ 느린 컴퓨터: 카메라 영상을 작게 해서 빠르게!', color: '#9fe0ff', size: 26 });
+  }
+  if (LITE < 2) { LITE++; resize(); }   // 화면도 같이 가볍게
+  console.info('인식 시간', det.hand.toFixed(1), det.pose.toFixed(1), 'ms → 발차기 끔', poseOff, '작은 영상', camSmall);
+}
 function detectHand(now) {
   if (!landmarker || video.readyState < 2 || video.currentTime === lastVideoTime) return;
   lastVideoTime = video.currentTime;
+  const t0 = performance.now();
   const res = landmarker.detectForVideo(video, now);
+  det.hand = det.hand * 0.9 + (performance.now() - t0) * 0.1;   // 손 인식에 걸린 시간 (평균)
   const list = (res.landmarks || []).map((lm, i) => {
     let key = res.handedness?.[i]?.[0]?.categoryName || 'hand';
     if (i > 0 && res.handedness?.[0]?.[0]?.categoryName === key) key += i;   // 두 손이 같은 쪽으로 잡힐 때
     return { key, lm };
   });
   processHands(list, now / 1000);
-  if (poseLandmarker && ++poseFrame % (LITE >= 2 ? 4 : LITE ? 3 : 2) === 0) {   // 몸 인식은 두 프레임에 한 번 (게임이 느려지지 않게)
+  checkDetectSpeed();
+  if (poseLandmarker && !poseOff && ++poseFrame % 2 === 0) {   // 몸 인식은 두 프레임에 한 번 (게임이 느려지지 않게)
+    const t1 = performance.now();
     const pr = poseLandmarker.detectForVideo(video, now);
+    det.pose = det.pose * 0.9 + (performance.now() - t1) * 0.1 * 0.5;   // 두 프레임에 한 번이므로 프레임당 절반
     processPose(pr.landmarks?.[0], now / 1000);
   }
 }
