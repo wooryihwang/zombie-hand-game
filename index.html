@@ -26,8 +26,8 @@
   .overlay.hidden { display: none; }
   #over { background: radial-gradient(ellipse at center, rgba(60,0,0,.35) 0%, rgba(40,0,0,.7) 100%); }
   #over .panel { animation: overIn .5s ease-out; }
-  .finalLbl { font-size: clamp(16px, 2.6vh, 26px); color: #ffd166; margin-top: 6px; }
-  .finalScore { font-size: clamp(56px, 14vh, 150px); font-weight: 900; line-height: 1.05; color: #fff; text-shadow: 0 0 18px #ffd166, 0 4px 0 #b8860b; font-variant-numeric: tabular-nums; }
+  .finalLbl { font-size: clamp(20px, 3.6vh, 36px); font-weight: 800; color: #ffd166; margin-top: 6px; }
+  .finalScore { font-size: clamp(64px, min(26vh, 21vw), 260px); margin: 4px 0 6px; font-weight: 900; line-height: 1.05; color: #fff; text-shadow: 0 0 18px #ffd166, 0 4px 0 #b8860b; font-variant-numeric: tabular-nums; }
   .newRec { font-size: clamp(18px, 3vh, 30px); color: #9fe870; font-weight: 800; animation: recPulse 0.9s ease-in-out infinite alternate; }
   @keyframes recPulse { from { transform: scale(1); } to { transform: scale(1.12); } }
   .finalStats { font-size: clamp(15px, 2.4vh, 24px); margin-top: 8px; }
@@ -1467,15 +1467,12 @@ function showOver() {
   const cont = $('btnContinue');   // 이어서 하기: 탈출에 성공했거나 레벨 1이면 숨김
   cont.style.display = !game.won && game.wave > 1 ? '' : 'none';
   cont.textContent = `▶ 이어서 하기 (레벨 ${game.wave}부터)`;
-  if (game.won) {   // 마지막 레벨까지 끝내고 탈출: 내 점수를 크게 보여 줌 (0부터 올라가는 숫자)
-    $('overText').innerHTML = `<div class="finalLbl">하민의 점수</div><div class="finalScore" id="finalScore">0</div>`
-      + (newRecord ? `<div class="newRec">🏆 새 최고 기록!</div>` : '')
-      + `<div class="finalStats">처치한 좀비 <b>${game.kills}</b>마리 · 최고 점수 <b>${best}</b></div>`;
-    const el = $('finalScore'), goal = game.score, t0 = performance.now(), DUR = 1600;
-    (function up(now) { const f = Math.min(1, (now - t0) / DUR); el.textContent = Math.round(goal * (1 - (1 - f) ** 3)).toLocaleString(); if (f < 1) requestAnimationFrame(up); })(t0);
-  } else {
-    $('overText').innerHTML = `점수 <b>${game.score}</b> · 레벨 ${game.wave} (${curLevel().name}) · 처치 ${game.kills}마리<br>최고 점수 ${best}` + (newRecord ? ' 🏆 새 기록!' : '');
-  }
+  // 게임이 끝나면(탈출 성공이든 실패든) 내 점수를 아주 크게 보여 줌 (0부터 올라가는 숫자)
+  $('overText').innerHTML = `<div class="finalLbl">하민의 점수</div><div class="finalScore" id="finalScore">0</div>`
+    + (newRecord ? `<div class="newRec">🏆 새 최고 기록!</div>` : '')
+    + `<div class="finalStats">${game.won ? '' : `레벨 ${game.wave} (${curLevel().name}) · `}처치한 좀비 <b>${game.kills}</b>마리 · 최고 점수 <b>${best.toLocaleString()}</b></div>`;
+  const el = $('finalScore'), goal = game.score, t0 = performance.now(), DUR = 1600;
+  (function up(now) { const f = Math.min(1, (now - t0) / DUR); el.textContent = Math.round(goal * (1 - (1 - f) ** 3)).toLocaleString(); if (f < 1) requestAnimationFrame(up); })(t0);
   $('over').classList.remove('hidden');
   $('hud').style.display = 'none';
 }
