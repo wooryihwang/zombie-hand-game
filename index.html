@@ -60,6 +60,9 @@
   ul.ai li { margin: 0 0 6px; }
   ul.ai .tag { display: inline-block; background: #2a5d9a; color: #fff; font-weight: 700; font-size: 12px; border-radius: 8px; padding: 0 7px; margin-right: 5px; }
   ul.ai b { color: #ffd166; }
+  ul.ai a.tag { text-decoration: none; } ul.ai a.tag:hover { background: #3f7fd0; }
+  a.aimore { display: block; margin: 8px 0 4px; padding: 7px 12px; border-radius: 10px; background: #2a5d9a; color: #fff; font-weight: 800; text-decoration: none; text-align: center; }
+  a.aimore:hover { background: #3f7fd0; }
   /* 좀비 소개: 화면 아래쪽 대부분을 차지. 모든 좀비가 같은 바닥선에 서고, 글씨는 모두 같은 높이에서 시작 */
   .cast { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; align-items: flex-start;
     gap: 0.6vw; padding: 0 1.2vw 1.2vh; }
@@ -152,14 +155,15 @@
       💔 좀비가 코앞까지 오면 생명이 줄어요.
     </div>
     </details>
-    <details class="aibox" id="aiBox" open><summary>📘 이 게임으로 배우는 <b>인공지능 기초</b></summary>
+    <details class="aibox" id="aiBox" open><summary>📘 게임으로 배우는 <b>인공지능 기초</b></summary>
+    <a class="aimore" href="https://ai-data-edu.web.app/aibasic/game/" target="_blank" rel="noopener">🖼️ 그림과 함께 자세히 보기 →</a>
     <ul class="ai">
-      <li><span class="tag">컴퓨터 비전(지각)</span> 카메라 영상에서 <b>손 21개·몸 33개 특징점</b>을 찾아내요.</li>
-      <li><span class="tag">학습된 모델·추론</span> 수많은 사진으로 <b>미리 학습된 모델</b>이 1초에 수십 번 새 영상을 추론해요.</li>
-      <li><span class="tag">데이터와 특징</span> 특징점 <b>좌표(x, y)</b>로 주먹(손가락 접힘), 펀치(손이 빨리 커짐), 발차기(무릎이 빨리 올라감)를 판단해요.</li>
-      <li><span class="tag">규칙 vs 기계학습</span> 인식은 기계학습, 동작 판단은 사람이 정한 <b>기준값(규칙)</b>이에요. 기준값을 바꾸면 결과도 달라져요.</li>
-      <li><span class="tag">성능과 효율</span> 컴퓨터가 느리면 영상을 줄이고 인식 횟수를 조절해요. <b>정확도와 속도</b>는 서로 주고받는 관계예요.</li>
-      <li><span class="tag">인공지능 윤리</span> 카메라 영상은 서버로 보내지 않고 <b>내 기기 안에서만</b> 처리해요. 개인정보를 지키는 방법이에요.</li>
+      <li><a class="tag" href="https://ai-data-edu.web.app/aibasic/game/#vision" target="_blank" rel="noopener">컴퓨터 비전(지각)</a> 카메라 영상에서 <b>손 21개·몸 33개 특징점</b>을 찾아내요.</li>
+      <li><a class="tag" href="https://ai-data-edu.web.app/aibasic/game/#model" target="_blank" rel="noopener">학습된 모델·추론</a> 수많은 사진으로 <b>미리 학습된 모델</b>이 1초에 수십 번 새 영상을 추론해요.</li>
+      <li><a class="tag" href="https://ai-data-edu.web.app/aibasic/game/#feature" target="_blank" rel="noopener">데이터와 특징</a> 특징점 <b>좌표(x, y)</b>로 주먹(손가락 접힘), 펀치(손이 빨리 커짐), 발차기(무릎이 빨리 올라감)를 판단해요.</li>
+      <li><a class="tag" href="https://ai-data-edu.web.app/aibasic/game/#rule" target="_blank" rel="noopener">규칙 vs 기계학습</a> 인식은 기계학습, 동작 판단은 사람이 정한 <b>기준값(규칙)</b>이에요. 기준값을 바꾸면 결과도 달라져요.</li>
+      <li><a class="tag" href="https://ai-data-edu.web.app/aibasic/game/#speed" target="_blank" rel="noopener">성능과 효율</a> 컴퓨터가 느리면 영상을 줄이고 인식 횟수를 조절해요. <b>정확도와 속도</b>는 서로 주고받는 관계예요.</li>
+      <li><a class="tag" href="https://ai-data-edu.web.app/aibasic/game/#ethics" target="_blank" rel="noopener">인공지능 윤리</a> 카메라 영상은 서버로 보내지 않고 <b>내 기기 안에서만</b> 처리해요. 개인정보를 지키는 방법이에요.</li>
     </ul>
     </details>
   </div>
