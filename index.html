@@ -395,12 +395,12 @@ function kick(x, what = '킥') {
   }
   let tx = x, ty = H * 0.82;   // 헛발질이면 바닥 쪽
   const kit = !target && game.kits.find(k => Math.abs(x - k.x) < KIT_SIZE * 2.5);
-  if (target) { const b = hitBox(target); tx = b.cx; ty = b.p.y - b.h * 0.35; }   // 좀비 배 높이
+  if (target) { const b = hitBox(target); tx = b.cx; ty = target.flying ? b.cy : b.p.y - b.h * 0.35; }   // 좀비는 배 높이, 박쥐는 몸 가운데 (박쥐에는 발 위치 p가 없음)
   else if (kit) { tx = kit.x; ty = kit.y; }
   game.kickFx.push({ x: tx, y: ty, t: 0, side: tx < W / 2 ? -1 : 1, knee: what === '무릎 차기' });   // 화면에 다리가 뻗는 모양
   punch(tx, ty, 2, what);
 }
-window.zombieDebug = { speed: () => ({ det, check: checkDetectSpeed, state: () => ({ poseEvery, camSmall, LITE }) }), processHands, processPose, kick, kicks, hands: () => hands, spawnBat: () => spawnBat(), game: () => game, hitBox, punch, addClaw, types: () => TYPES, spawn: k => spawn(k), kits: () => game.kits, intro: () => INTRO, slash: (dir = 1) => slashes.push({ x: W / 2, y: H / 2, dir }) };   // 콘솔에서 가짜 손 데이터로 시험할 때 사용
+window.zombieDebug = { speed: () => ({ det, check: checkDetectSpeed, state: () => ({ poseEvery, camSmall, LITE }) }), processHands, processPose, kick, kicks, hands: () => hands, spawnBat: () => spawnBat(), game: () => game, hitBox, punch, addClaw, types: () => TYPES, spawn: k => spawn(k), kits: () => game.kits, intro: () => INTRO, frame: t => frame(t), slash: (dir = 1) => slashes.push({ x: W / 2, y: H / 2, dir }) };   // 콘솔에서 가짜 손 데이터로 시험할 때 사용
 
 addEventListener('mousemove', e => {
   if (mode !== 'mouse') return;
@@ -1864,6 +1864,10 @@ function drawSpeed(dt) {
 // ===== 메인 반복 =====
 let last = performance.now();
 function loop(now) {
+  requestAnimationFrame(loop);   // 먼저 다음 화면을 예약: 한 프레임에서 오류가 나도 게임이 멈추지 않음
+  try { frame(now); } catch (err) { console.error(err); if (!loop.errShown) { loop.errShown = true; console.warn('게임 반복 중 오류(계속 진행):', err); } }
+}
+function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now; frameDt = dt;
   watchSpeed((now - (loop.prev || now)) / 1000); loop.prev = now;
@@ -1885,7 +1889,6 @@ function loop(now) {
   else { punches.length = 0; kicks.length = 0; }
   render();
   if (SHOW_SPEED) drawSpeed(dt);
-  requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
 
