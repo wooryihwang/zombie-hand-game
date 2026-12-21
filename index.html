@@ -51,6 +51,15 @@
   @keyframes storyIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
   details.howbox { margin-top: 8px; text-align: left; }
   details.howbox summary { cursor: pointer; text-align: left; opacity: .85; font-weight: 700; }
+  /* 첫 화면: 이 게임으로 배우는 인공지능 기초 (넓은 화면에서는 오른쪽 위에 따로) */
+  details.aibox { position: fixed; right: 3vw; top: 3vh; width: min(440px, 38vw); background: rgba(8,10,14,.82); border: 2px solid rgba(110,180,255,.45);
+    border-radius: 16px; padding: 10px 16px; text-align: left; z-index: 2; }
+  details.aibox summary { cursor: pointer; font-weight: 800; font-size: 17px; color: #cfe6ff; }
+  details.aibox summary b { color: #8fc8ff; }
+  ul.ai { list-style: none; margin: 8px 0 2px; padding: 0; font-size: 13.5px; line-height: 1.5; }
+  ul.ai li { margin: 0 0 6px; }
+  ul.ai .tag { display: inline-block; background: #2a5d9a; color: #fff; font-weight: 700; font-size: 12px; border-radius: 8px; padding: 0 7px; margin-right: 5px; }
+  ul.ai b { color: #ffd166; }
   /* 좀비 소개: 화면 아래쪽 대부분을 차지. 모든 좀비가 같은 바닥선에 서고, 글씨는 모두 같은 높이에서 시작 */
   .cast { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; align-items: flex-start;
     gap: 0.6vw; padding: 0 1.2vw 1.2vh; }
@@ -106,6 +115,11 @@
     h2 { font-size: 26px; } button { font-size: 16px; padding: 10px 18px; }
   }
   @media (pointer: coarse) { #camBtn { display: none !important; } }   /* 휴대폰: 카메라 이름·바꾸기 글씨 숨김 */
+  @media (max-width: 760px), (pointer: coarse) and (max-height: 500px), (max-height: 560px) {
+    details.aibox { position: static; width: auto; margin-top: 8px; padding: 8px 12px; }
+    details.aibox summary { font-size: 14px; }
+    ul.ai { font-size: 12.5px; }
+  }
 </style>
 </head>
 <body>
@@ -137,6 +151,16 @@
       🚪 좀비는 출입문·책상 밑·통로에서, 🦇 박쥐는 커튼 친 창문에서 나타나요. 웨이브가 오를수록 체력이 늘어요.<br>
       💔 좀비가 코앞까지 오면 생명이 줄어요.
     </div>
+    </details>
+    <details class="aibox" id="aiBox" open><summary>📘 이 게임으로 배우는 <b>인공지능 기초</b></summary>
+    <ul class="ai">
+      <li><span class="tag">컴퓨터 비전(지각)</span> 카메라 영상에서 <b>손 21개·몸 33개 특징점</b>을 찾아내요.</li>
+      <li><span class="tag">학습된 모델·추론</span> 수많은 사진으로 <b>미리 학습된 모델</b>이 1초에 수십 번 새 영상을 추론해요.</li>
+      <li><span class="tag">데이터와 특징</span> 특징점 <b>좌표(x, y)</b>로 주먹(손가락 접힘), 펀치(손이 빨리 커짐), 발차기(무릎이 빨리 올라감)를 판단해요.</li>
+      <li><span class="tag">규칙 vs 기계학습</span> 인식은 기계학습, 동작 판단은 사람이 정한 <b>기준값(규칙)</b>이에요. 기준값을 바꾸면 결과도 달라져요.</li>
+      <li><span class="tag">성능과 효율</span> 컴퓨터가 느리면 영상을 줄이고 인식 횟수를 조절해요. <b>정확도와 속도</b>는 서로 주고받는 관계예요.</li>
+      <li><span class="tag">인공지능 윤리</span> 카메라 영상은 서버로 보내지 않고 <b>내 기기 안에서만</b> 처리해요. 개인정보를 지키는 방법이에요.</li>
+    </ul>
     </details>
   </div>
     <div class="cast">
@@ -428,6 +452,7 @@ addEventListener('touchmove', e => {
   if (Math.abs(dx) >= W * 0.15 && swingBat(t.clientX, t.clientY, Math.sign(dx), hands.mouse)) touchHist.length = 0;   // 옆으로 쓱 밀면 휘두르기
 }, { passive: true });
 // ===== 첫 화면 이야기: 한 글자씩 나타났다가 지워지고 다음 문장 (따라 읽을 수 있는 속도) =====
+if (matchMedia('(max-width: 760px), (max-height: 560px)').matches) $('aiBox').open = false;   // 좁은 화면: 접어 두기 (눌러서 펼침)
 const STORY = [
   [['📖 하민은 5교시, 텅 빈 교실에 혼자 남아 있었다.', '']],
   [['어젯밤 늦게까지 깨어 있던 하민은 책상에 엎드려 ', ''], ['깜빡 잠이 들었다…', 'b']],
