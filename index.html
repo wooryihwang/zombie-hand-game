@@ -192,7 +192,7 @@ const SIDE_TIME = 0.18;      // 옆으로 휘두르기: 이 시간(초) 동안
 const SIDE_DIST = 0.22;      // 화면 너비의 이만큼 이상 옆으로 움직이면 펀치(1칸)
 const HIT_PAD = 40;          // 주먹 위치가 좀비에서 이만큼(px) 벗어나도 맞은 걸로 쳐 줌
 const MAX_HP = 5;
-const KIT_SIZE = 80, KIT_LIFE = 8;   // 약상자 크기(px)와 남아 있는 시간(초)
+const KIT_SIZE = 80, KIT_LIFE = 12, KIT_GRAB = 2.0, KIT_HOVER = 1.4;   // 약상자 크기(px), 남는 시간(초), 주먹으로 칠 때 잡히는 거리, 손을 가져다 대기만 해도 잡히는 거리 (KIT_SIZE의 배수)   // 약상자 크기(px)와 남아 있는 시간(초)
 const EASY_UNTIL = 10;   // 보건실(레벨 10)까지는 조금 쉽게
 const maxAlive = () => game.wave <= 5 ? 2 : game.wave <= EASY_UNTIL ? 3 : 4;   // 화면에 동시에 있는 적의 최대 수 (레벨이 오르면 늘어남)
 const KNOCKBACK = 0.3;
@@ -363,7 +363,7 @@ function kick(x, what = '킥') {
     if (x > b.x0 - pad && x < b.x1 + pad && (!target || z.d < target.d)) target = z;
   }
   if (target) { const b = hitBox(target); return punch(b.cx, b.cy, 2, what); }
-  const kit = game.kits.find(k => !k.falling && Math.abs(x - k.x) < KIT_SIZE * 1.5);
+  const kit = game.kits.find(k => Math.abs(x - k.x) < KIT_SIZE * 2.5);
   if (kit) return punch(kit.x, kit.y, 2, what);
   punch(x, H * 0.82, 2, what);   // 헛발질
 }
@@ -1097,17 +1097,27 @@ function hitBox(z) {
 function punch(x, y, power = 1, label = '') {
   game.rings.push({ x, y, t: 0, power });
   // 약상자를 주먹으로 치면 생명 +1 (생명이 가득이면 보너스 점수)
-  const kit = game.kits.find(k => !k.falling && Math.hypot(x - k.x, y - k.y) < KIT_SIZE * 1.1);
-  if (kit && kit.type === 'knife') { game.kits.splice(game.kits.indexOf(kit), 1); return pickKnife(kit.x, kit.y); }
-  if (kit) {
+  const kit = nearKit(x, y, KIT_GRAB);   // 떨어지는 중이어도, 조금 빗맞아도 잡힘
+  if (kit) return grabKit(kit);
+  // 주먹 위치에 있는 좀비·박쥐 중 가장 앞에 있는 하나를 때림
+  return hitAt(x, y, power, label);
+}
+function nearKit(x, y, mul) {   // (x, y)에서 가장 가까운 약상자·몽둥이 (mul × 크기 안에 있을 때)
+  let best = null, bd = Infinity;
+  for (const k of game.kits) { const d = Math.hypot(x - k.x, y - k.y); if (d < KIT_SIZE * mul && d < bd) { best = k; bd = d; } }
+  return best;
+}
+function grabKit(kit) {
+  if (kit.type === 'knife') { game.kits.splice(game.kits.indexOf(kit), 1); return pickKnife(kit.x, kit.y); }
+  {
     game.kits.splice(game.kits.indexOf(kit), 1);
     if (game.hp < MAX_HP) { game.hp++; game.texts.push({ x: kit.x, y: kit.y - 50, t: 1.3, text: '생명 +1 ♥', big: true }); }
     else { game.score += 50; game.texts.push({ x: kit.x, y: kit.y - 50, t: 1.3, text: '생명 가득! +50', big: true }); }
     for (let i = 0; i < 18; i++) game.parts.push({ x: kit.x, y: kit.y, vx: rand(-260, 260), vy: rand(-420, -120), r: rand(4, 8), c: i % 2 ? '#ff4d5a' : '#ffffff', t: 0.9 });
     sfx('heal'); updateHud();
-    return;
   }
-  // 주먹 위치에 있는 좀비·박쥐 중 가장 앞에 있는 하나를 때림
+}
+function hitAt(x, y, power, label) {
   let target = null;
   for (const z of game.zombies) {
     if (z.emerge < 1) continue;
@@ -1263,6 +1273,12 @@ function update(dt) {
   if (game.slashFx) { game.slashFx.t += dt; if (game.slashFx.t > 0.4) game.slashFx = null; }
   if (pose) for (const L of Object.values(pose.legs)) L.flash = Math.max(0, L.flash - dt);
   for (const hd of Object.values(hands)) { hd.flash = Math.max(0, (hd.flash || 0) - dt); hd.swing = Math.max(0, (hd.swing || 0) - dt); }
+  for (const hd of Object.values(hands)) {   // 손(주먹·마우스)을 약상자·몽둥이 위에 가져다 대기만 해도 잡힘
+    if (!game.kits.length) break;
+    if (hd.x === undefined) continue;
+    const k = nearKit(hd.x, hd.y, KIT_HOVER);
+    if (k && k.t > 0.4) grabKit(k);   // 떨어지는 걸 잠깐 볼 수 있게 0.4초 뒤부터
+  }
   for (const r of game.rings) r.t += dt;
   game.rings = game.rings.filter(r => r.t < 0.35);
 
