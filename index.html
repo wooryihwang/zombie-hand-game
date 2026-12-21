@@ -327,6 +327,9 @@ function processPose(lm, t) {
   if (!lm) { if (pose) pose.lm = null; return; }
   pose = pose || { legs: {} };
   pose.lm = lm;
+  if (pose.lastT !== undefined && t > pose.lastT) pose.gap = 0.8 * (pose.gap || 0.07) + 0.2 * Math.min(0.5, t - pose.lastT);   // 몸 인식 간격(초) 평균
+  pose.lastT = t;
+  const win = Math.max(KICK_WINDOW, 3.5 * (pose.gap || 0));   // 느린 컴퓨터에서 확인 간격이 길어져도 발차기를 놓치지 않게
   const mid = (a, b) => ({ x: (lm[a].x + lm[b].x) / 2, y: (lm[a].y + lm[b].y) / 2 });
   const torso = Math.max(0.05, dist(mid(11, 12), mid(23, 24)));
   for (const [side, J] of Object.entries(LEGS)) {
@@ -336,7 +339,7 @@ function processPose(lm, t) {
     const k = (lm[J.knee].visibility ?? 1) > 0.5 ? (hipY - lm[J.knee].y) / torso : null;
     const a = (lm[J.ankle].visibility ?? 1) > 0.5 ? (hipY - lm[J.ankle].y) / torso : null;
     L.hist.push({ t, k, a });
-    L.hist = L.hist.filter(e => t - e.t <= KICK_WINDOW);
+    L.hist = L.hist.filter(e => t - e.t <= win);
     const rise = key => {
       const now = L.hist[L.hist.length - 1][key];
       const old = L.hist.map(e => e[key]).filter(v => v !== null);
@@ -367,7 +370,7 @@ function kick(x, what = '킥') {
   if (kit) return punch(kit.x, kit.y, 2, what);
   punch(x, H * 0.82, 2, what);   // 헛발질
 }
-window.zombieDebug = { speed: () => ({ det, check: checkDetectSpeed, state: () => ({ poseOff, camSmall, LITE }) }), processHands, processPose, kick, kicks, hands: () => hands, spawnBat: () => spawnBat(), game: () => game, hitBox, punch, addClaw, types: () => TYPES, spawn: k => spawn(k), kits: () => game.kits, intro: () => INTRO, slash: (dir = 1) => slashes.push({ x: W / 2, y: H / 2, dir }) };   // 콘솔에서 가짜 손 데이터로 시험할 때 사용
+window.zombieDebug = { speed: () => ({ det, check: checkDetectSpeed, state: () => ({ poseEvery, camSmall, LITE }) }), processHands, processPose, kick, kicks, hands: () => hands, spawnBat: () => spawnBat(), game: () => game, hitBox, punch, addClaw, types: () => TYPES, spawn: k => spawn(k), kits: () => game.kits, intro: () => INTRO, slash: (dir = 1) => slashes.push({ x: W / 2, y: H / 2, dir }) };   // 콘솔에서 가짜 손 데이터로 시험할 때 사용
 
 addEventListener('mousemove', e => {
   if (mode !== 'mouse') return;
@@ -515,24 +518,24 @@ async function initHand() {
 }
 
 // ===== 카메라 인식 속도 재기: 느리면 자동으로 가볍게 =====
-// 1단계 무릎·발 인식 끄기(계산 절반) → 2단계 카메라 영상을 320×240으로 줄이기
-let camSmall = LITE >= 2, poseOff = LITE >= 1;
+// 발차기 인식은 절대 끄지 않음. 느리면 1단계 카메라 영상을 320×240으로 줄이기 → 2단계 몸 인식을 3프레임에 한 번 → 3단계 4프레임에 한 번
+let camSmall = LITE >= 2, poseEvery = LITE >= 2 ? 3 : 2;
+const poseOff = false;   // (예전 속도 표시와 호환용)
 const det = { hand: 0, pose: 0, n: 0, step: 0 };
 function checkDetectSpeed() {
   if (++det.n < 45 || !game.running) return;   // 1.5초쯤 모아서 판단
   det.n = 0;
   const total = det.hand + (poseOff ? 0 : det.pose);
   if (total < 22) return;   // 한 번 인식에 22ms 미만이면 충분히 빠름
-  if (!poseOff && poseLandmarker) {
-    poseOff = true; processPose(null);   // 남아 있던 다리 정보 지움
-    game.texts.push({ x: W / 2, y: H * 0.3, t: 2.4, text: '⚡ 느린 컴퓨터: 발차기 인식을 끄고 주먹을 빠르게!', color: '#9fe0ff', size: 26 });
-  } else if (!camSmall && stream) {
+  if (!camSmall && stream) {
     camSmall = true;
     stream.getVideoTracks()[0].applyConstraints({ width: 320, height: 240 }).catch(() => {});
     game.texts.push({ x: W / 2, y: H * 0.3, t: 2.4, text: '⚡ 느린 컴퓨터: 카메라 영상을 작게 해서 빠르게!', color: '#9fe0ff', size: 26 });
+  } else if (poseLandmarker && poseEvery < 4) {
+    poseEvery++;   // 발차기 인식은 그대로, 조금 덜 자주 확인
   }
   if (LITE < 2) { LITE++; resize(); }   // 화면도 같이 가볍게
-  console.info('인식 시간', det.hand.toFixed(1), det.pose.toFixed(1), 'ms → 발차기 끔', poseOff, '작은 영상', camSmall);
+  console.info('인식 시간', det.hand.toFixed(1), det.pose.toFixed(1), 'ms → 몸 인식 간격', poseEvery, '작은 영상', camSmall);
 }
 function detectHand(now) {
   if (!landmarker || video.readyState < 2 || video.currentTime === lastVideoTime) return;
@@ -547,10 +550,10 @@ function detectHand(now) {
   });
   processHands(list, now / 1000);
   checkDetectSpeed();
-  if (poseLandmarker && !poseOff && ++poseFrame % 2 === 0) {   // 몸 인식은 두 프레임에 한 번 (게임이 느려지지 않게)
+  if (poseLandmarker && ++poseFrame % poseEvery === 0) {   // 몸(발차기) 인식은 몇 프레임에 한 번 (게임이 느려지지 않게)
     const t1 = performance.now();
     const pr = poseLandmarker.detectForVideo(video, now);
-    det.pose = det.pose * 0.9 + (performance.now() - t1) * 0.1 * 0.5;   // 두 프레임에 한 번이므로 프레임당 절반
+    det.pose = det.pose * 0.9 + (performance.now() - t1) * 0.1 / poseEvery;   // 프레임당 평균
     processPose(pr.landmarks?.[0], now / 1000);
   }
 }
@@ -1772,7 +1775,7 @@ function drawSpeed(dt) {
   spd.t += dt; spd.n++;
   if (spd.t >= 0.5) { spd.fps = spd.n / spd.t; spd.t = spd.n = 0; }
   const lines = [`화면 ${Math.round(spd.fps)}fps  (40 이상이면 좋음)`,
-    mode === 'hand' ? `손 인식 ${det.hand.toFixed(1)}ms · 몸 인식 ${poseOff ? '꺼짐' : det.pose.toFixed(1) + 'ms'}  (합 22ms 미만이면 좋음)` : '마우스·터치 모드',
+    mode === 'hand' ? `손 인식 ${det.hand.toFixed(1)}ms · 몸 인식 ${det.pose.toFixed(1)}ms(${poseEvery}프레임마다)  (합 22ms 미만이면 좋음)` : '마우스·터치 모드',
     `가볍게 단계 ${LITE} · 카메라 ${camSmall ? '320×240' : '640×480'}`];
   ctx.save(); ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
   const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 20;
