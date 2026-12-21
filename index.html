@@ -365,10 +365,12 @@ function kick(x, what = '킥') {
     const b = hitBox(z), pad = W * 0.08;
     if (x > b.x0 - pad && x < b.x1 + pad && (!target || z.d < target.d)) target = z;
   }
-  if (target) { const b = hitBox(target); return punch(b.cx, b.cy, 2, what); }
-  const kit = game.kits.find(k => Math.abs(x - k.x) < KIT_SIZE * 2.5);
-  if (kit) return punch(kit.x, kit.y, 2, what);
-  punch(x, H * 0.82, 2, what);   // 헛발질
+  let tx = x, ty = H * 0.82;   // 헛발질이면 바닥 쪽
+  const kit = !target && game.kits.find(k => Math.abs(x - k.x) < KIT_SIZE * 2.5);
+  if (target) { const b = hitBox(target); tx = b.cx; ty = b.p.y - b.h * 0.35; }   // 좀비 배 높이
+  else if (kit) { tx = kit.x; ty = kit.y; }
+  game.kickFx.push({ x: tx, y: ty, t: 0, side: tx < W / 2 ? -1 : 1, knee: what === '무릎 차기' });   // 화면에 다리가 뻗는 모양
+  punch(tx, ty, 2, what);
 }
 window.zombieDebug = { speed: () => ({ det, check: checkDetectSpeed, state: () => ({ poseEvery, camSmall, LITE }) }), processHands, processPose, kick, kicks, hands: () => hands, spawnBat: () => spawnBat(), game: () => game, hitBox, punch, addClaw, types: () => TYPES, spawn: k => spawn(k), kits: () => game.kits, intro: () => INTRO, slash: (dir = 1) => slashes.push({ x: W / 2, y: H / 2, dir }) };   // 콘솔에서 가짜 손 데이터로 시험할 때 사용
 
@@ -693,7 +695,7 @@ function newGame(startLevel = 1) {   // startLevel: 이어서 하기면 죽은 �
   preloadLevels(startLevel);
   Object.assign(game, {
     running: true, dead: false, won: false, walk: null, escape: null, knife: startLevel > COMPUTER_ROOM, slashFx: null, score: 0, hp: MAX_HP, wave: startLevel - 1, zombies: [], corpses: [], kits: [], parts: [], texts: [],
-    toSpawn: 0, spawnTimer: 0, banner: 0, shake: 0, hurtFlash: 0, kills: 0, rings: [], claws: [],
+    toSpawn: 0, spawnTimer: 0, banner: 0, shake: 0, hurtFlash: 0, kills: 0, rings: [], claws: [], kickFx: [],
   });
   punches.length = 0;
   nextWave();
@@ -838,7 +840,10 @@ function spawn(force) {
   // 컴퓨터실: 학생부장 선생님이 꼭 한 번 나옴 (3번째 등장 또는 남은 좀비가 1마리일 때) → 쓰러뜨리면 몽둥이를 뺏을 수 있음
   if (w === COMPUTER_ROOM && !game.knife && !game.bruteCame && (++game.lvSpawns >= 3 || game.toSpawn <= 1)) kind = 'brute';
   if (force) kind = force;
-  if (kind === 'brute' && w === COMPUTER_ROOM) game.bruteCame = true;
+  if (kind === 'brute' && w === COMPUTER_ROOM && !force) {   // 컴퓨터실 학생부장 선생님은 딱 한 번만
+    if (game.bruteCame || game.knife) kind = pick(boys);
+    else game.bruteCame = true;
+  }
   if (kind === 'girl' && !force) {   // 여학생 좀비: 약하지만 문·책상 밑·통로 여러 곳에서 한꺼번에 우르르
     const n = w <= EASY_UNTIL ? Math.min(4, 1 + Math.floor(w / 3)) : Math.min(6, 1 + Math.floor(w / 2));   // 보건실까지는 최대 4명   // 레벨 2: 2명 → 레벨 10 이상: 6명
     const spots = [...zSpawns()].sort(() => Math.random() - 0.5);
@@ -1276,14 +1281,23 @@ function update(dt) {
   if (game.slashFx) { game.slashFx.t += dt; if (game.slashFx.t > 0.4) game.slashFx = null; }
   if (pose) for (const L of Object.values(pose.legs)) L.flash = Math.max(0, L.flash - dt);
   for (const hd of Object.values(hands)) { hd.flash = Math.max(0, (hd.flash || 0) - dt); hd.swing = Math.max(0, (hd.swing || 0) - dt); }
-  for (const hd of Object.values(hands)) {   // 손(주먹·마우스)을 약상자·몽둥이 위에 가져다 대기만 해도 잡힘
+  const nowS = performance.now() / 1000;
+  for (const hd of Object.values(hands)) {   // 약상자: 손을 가져다 대기만 해도 잡힘 / 몽둥이: 카메라는 손을 폈다가 오므려서 잡음
     if (!game.kits.length) break;
     if (hd.x === undefined) continue;
     const k = nearKit(hd.x, hd.y, KIT_HOVER);
-    if (k && k.t > 0.4) grabKit(k);   // 떨어지는 걸 잠깐 볼 수 있게 0.4초 뒤부터
+    if (!k || k.t <= 0.4) { if (hd.lm) hd.openNear = 0; continue; }   // 떨어지는 걸 잠깐 볼 수 있게 0.4초 뒤부터
+    if (k.type === 'knife' && hd.lm) {   // 카메라 손: ✋ 편 손으로 다가가서 ✊ 쥐면 잡힘
+      if (!hd.fist) { hd.openNear = nowS; k.ready = nowS; }
+      else if (hd.openNear && nowS - hd.openNear < 1.5) { hd.openNear = 0; grabKit(k); }
+      continue;
+    }
+    grabKit(k);
   }
   for (const r of game.rings) r.t += dt;
   game.rings = game.rings.filter(r => r.t < 0.35);
+  for (const kf of game.kickFx) kf.t += dt;
+  game.kickFx = game.kickFx.filter(kf => kf.t < KICK_FX_TIME);
 
   game.banner = Math.max(0, game.banner - dt);
   game.shake = Math.max(0, game.shake - dt);
@@ -1299,8 +1313,8 @@ function update(dt) {
     }
   } else if (!game.walk && game.zombies.length === 0 && game.corpses.length === 0) {
     const kn = game.kits.find(k => k.type === 'knife');
-    if (kn && kn.t < 8) {   // 바닥에 떨어진 칼을 주울 때까지 잠깐 기다림
-      if (!kn.hinted && kn.t > 1.5) { kn.hinted = true; game.texts.push({ x: kn.x, y: kn.y - 70, t: 2.5, text: '👊 몽둥이를 쳐서 주워!', color: '#ffe14a', size: 30 }); }
+    if (kn && kn.t < 15) {   // 바닥에 떨어진 몽둥이를 주울 때까지 기다림 (15초 지나면 자동으로 주움)
+      if (!kn.hinted && kn.t > 1.5) { kn.hinted = true; game.texts.push({ x: kn.x, y: kn.y - 90, t: 2.5, text: mode === 'hand' ? '✋ 손을 펴서 몽둥이에 대고 ✊ 오므려!' : IS_TOUCH ? '👆 몽둥이를 눌러서 주워!' : '🖱️ 몽둥이에 마우스를 대면 주워져!', color: '#ffe14a', size: 30 }); }
       return;
     }
     if (kn) pickKnife(kn.x, kn.y);   // 끝까지 안 주우면 자동으로 주움
@@ -1614,7 +1628,35 @@ function drawFistIcon(x, y, s, closed) {   // s: 크기. closed=false면 편 손
   }
   ctx.restore();
 }
+const KICK_FX_TIME = 1.0;   // 발바닥 모양이 보이는 시간(초)
+function drawKickFx(kf) {   // 발차기: 맞은 곳에 발바닥 모양이 '쿵' 하고 찍혔다가 1초 안에 사라짐 (주먹 모양처럼)
+  const k = kf.t / KICK_FX_TIME;
+  const pop = k < 0.12 ? 0.6 + 0.6 * (k / 0.12) : k < 0.22 ? 1.2 - 0.2 * ((k - 0.12) / 0.1) : 1;   // 커졌다가 제자리
+  const s = Math.max(70, H * 0.13) * pop;
+  ctx.save();
+  ctx.globalAlpha = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
+  ctx.translate(kf.x, kf.y); ctx.rotate(kf.side * 0.25);   // 바깥쪽으로 살짝 기울임
+  if (kf.side > 0) ctx.scale(-1, 1);                       // 왼발·오른발
+  ctx.fillStyle = '#ffcf9e'; ctx.strokeStyle = '#7a4a2a'; ctx.lineWidth = Math.max(3, s * 0.05);
+  ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = s * 0.15;
+  // 발바닥: 앞꿈치는 넓고, 가운데(아치)는 안쪽이 오목하고, 뒤꿈치는 둥글게
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.05, -s * 0.38);
+  ctx.bezierCurveTo(s * 0.3, -s * 0.42, s * 0.36, -s * 0.12, s * 0.26, s * 0.08);   // 바깥쪽 앞꿈치
+  ctx.bezierCurveTo(s * 0.2, s * 0.28, s * 0.26, s * 0.45, s * 0.12, s * 0.58);     // 바깥쪽 옆선
+  ctx.bezierCurveTo(s * 0.0, s * 0.7, -s * 0.22, s * 0.66, -s * 0.22, s * 0.48);     // 뒤꿈치
+  ctx.bezierCurveTo(-s * 0.2, s * 0.3, -s * 0.06, s * 0.15, -s * 0.18, -s * 0.05);   // 안쪽 아치(오목)
+  ctx.bezierCurveTo(-s * 0.28, -s * 0.25, -s * 0.26, -s * 0.36, -s * 0.05, -s * 0.38);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.shadowBlur = 0;
+  // 발가락 5개 (엄지가 가장 큼)
+  for (const [x, y, r] of [[-s * 0.17, -s * 0.52, 0.11], [s * 0.0, -s * 0.57, 0.075], [s * 0.12, -s * 0.53, 0.065], [s * 0.22, -s * 0.46, 0.058], [s * 0.3, -s * 0.36, 0.05]]) {
+    ctx.beginPath(); ctx.ellipse(x, y, s * r, s * r * 1.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+}
 function drawFists() {
+  for (const kf of game.kickFx || []) drawKickFx(kf);
   for (const r of game.rings) {   // 펀치 충격파
     const k = r.t / 0.35, big = r.power === 2;
     ctx.strokeStyle = big ? `rgba(255,120,60,${1 - k})` : `rgba(255,220,120,${1 - k})`; ctx.lineWidth = (big ? 14 : 8) * (1 - k) + 1;
@@ -1691,9 +1733,19 @@ function drawKit(k) {
     const pulse = 1 + Math.sin(k.t * 6) * 0.08;
     if (!k.falling && Math.floor(k.t * 4) % 2 === 1) ctx.globalAlpha = 0.25;   // 깜박깜박: 주워 달라고 알림
     drawKnife(k.x - KIT_SIZE * 0.8, k.y, KIT_SIZE * 2.0 * pulse, k.falling ? k.t * 12 : -0.12, 1, true);
-    if (!k.falling) { ctx.save(); ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe14a'; ctx.shadowColor = '#000'; ctx.shadowBlur = 6;
-      ctx.fillText('몽둥이', k.x, k.y + KIT_SIZE * 0.75); ctx.restore(); }
     ctx.globalAlpha = 1;
+    if (!k.falling) {   // 몽둥이 밑 설명 (깜박이지 않게 항상 보임)
+      const ready = k.ready && performance.now() / 1000 - k.ready < 0.5;   // 편 손이 몽둥이 위에 있음
+      const tip = mode === 'hand' ? (ready ? '이제 ✊ 오므려서 잡기!' : '✋ 손을 펴서 대고 ✊ 오므리면 잡혀요') : IS_TOUCH ? '👆 눌러서 잡기' : '🖱️ 마우스를 대면 잡혀요';
+      const fs = Math.round(Math.max(18, H * 0.028)), y1 = k.y + KIT_SIZE * 0.75, y2 = y1 + fs * 1.35;
+      ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `bold ${fs}px sans-serif`;
+      const wTip = ctx.measureText(tip).width + fs * 1.2;
+      ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.beginPath(); ctx.roundRect(k.x - wTip / 2, y1 - fs * 0.8, wTip, fs * 2.9, fs * 0.5); ctx.fill();
+      ctx.fillStyle = '#ffe14a'; ctx.fillText('🏏 몽둥이', k.x, y1);
+      ctx.fillStyle = ready ? '#9fe870' : '#fff'; ctx.fillText(tip, k.x, y2);
+      ctx.restore();
+    }
     return;
   }
   const left = KIT_LIFE - k.t;
